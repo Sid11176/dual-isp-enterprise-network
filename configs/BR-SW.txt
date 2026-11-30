@@ -1,14 +1,20 @@
 !
 version 15.0
-no service timestamps log datetime msec
-no service timestamps debug datetime msec
-no service password-encryption
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
 !
 hostname BR-SW
 !
+enable secret 5 REDACTED-HASH
 !
 !
+!
+ip ssh version 2
 no ip domain-lookup
+ip domain-name noclab.local
+!
+username netadmin secret 5 REDACTED-HASH
 !
 vtp mode transparent
 !
@@ -35,12 +41,18 @@ vlan 999
 interface FastEthernet0/1
  switchport access vlan 110
  switchport mode access
+ switchport port-security
+ switchport port-security mac-address sticky 
+ switchport port-security mac-address sticky 0002.160A.02AB
  spanning-tree portfast
  spanning-tree bpduguard enable
 !
 interface FastEthernet0/2
  switchport access vlan 140
  switchport mode access
+ switchport port-security
+ switchport port-security mac-address sticky 
+ switchport port-security mac-address sticky 000C.85D6.CC5A
  spanning-tree portfast
  spanning-tree bpduguard enable
 !
@@ -174,18 +186,34 @@ interface Vlan199
 !
 ip default-gateway 10.10.2.193
 !
+banner motd #================================================================================
+                        AUTHORIZED ACCESS ONLY
+================================================================================
+  This system is for authorized users only. Activity on this host may be
+  monitored and logged for security and auditing purposes. Unauthorized access
+  or misuse is strictly prohibited and may result in disciplinary action or
+  legal prosecution.
+================================================================================#
+logging 10.10.1.55
 !
 !
 !
+access-list 99 permit 10.10.1.48 0.0.0.15
+access-list 99 permit 10.10.2.192 0.0.0.15
 line con 0
 !
 line vty 0 4
- login
+ access-class 99 in
+ login local
+ transport input ssh
 line vty 5 15
- login
+ access-class 99 in
+ login local
+ transport input ssh
 !
 !
 !
+ntp server 10.10.1.55
 !
 end
 

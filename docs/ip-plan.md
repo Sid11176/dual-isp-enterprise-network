@@ -56,8 +56,8 @@ Single router, so no HSRP. The gateway is BR-R1.
 |---|---|---|
 | DNS and DHCP server | 10.10.1.36/28 | 10.10.1.33 |
 | Intranet web server (intranet.local) | 10.10.1.37/28 | 10.10.1.33 |
-| PC-MGMT | 10.10.1.54/28 **(plan)** | 10.10.1.49 |
-| NOC-SRV (syslog, NTP, TFTP; Phase 4) | 10.10.1.55/28 **(plan)** | 10.10.1.49 |
+| PC-MGMT | 10.10.1.54/28 | 10.10.1.49 |
+| NOC-SRV (syslog, NTP, TFTP) | 10.10.1.55/28 | 10.10.1.49 |
 | HQ-SW1 SVI VLAN 99 | 10.10.1.50 | 10.10.1.49 |
 | HQ-SW2 SVI VLAN 99 | 10.10.1.51 | 10.10.1.49 |
 | BR-SW SVI VLAN 199 **(plan)** | 10.10.2.194 | 10.10.2.193 |
@@ -115,10 +115,10 @@ No ISP sends a default route (Packet Tracer has no `default-originate`).
 | HQ-SW1 | Fa0/23-24 | HQ-SW2 Fa0/23-24 | LACP Po1, trunk |
 | HQ-SW1 | Fa0/1 / Fa0/2 | PC-USER1 / PC-ADMIN | access 10 / 20 |
 | HQ-SW1 | Fa0/3 / Fa0/4 | DNS-DHCP server / intranet web | access 50 |
+| HQ-SW1 | Fa0/5 | NOC-SRV | access 99 |
 | HQ-SW2 | Gi0/1 | HQ-R2 Gi0/0 | trunk |
 | HQ-SW2 | Fa0/1 / Fa0/2 | PC-USER2 / PC-IT | access 10 / 30 |
 | HQ-SW2 | Fa0/3 / Fa0/4 | PC-GUEST / PC-MGMT | access 40 / 99 |
-| HQ-SW2 | Fa0/5 | NOC-SRV (Phase 4) | access 99 |
 | BR-SW | Gi0/1 | BR-R1 Gi0/0 | trunk |
 | BR-SW | Fa0/1 / Fa0/2 | PC-BR-STAFF / PC-BR-GUEST | access 110 / 140 |
 | BR-SW | Fa0/3 / Fa0/4 | AP-STAFF / AP-GUEST (Phase 7) | access 110 / 140 |

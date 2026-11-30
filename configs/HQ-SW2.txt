@@ -1,14 +1,20 @@
 !
 version 15.0
-no service timestamps log datetime msec
-no service timestamps debug datetime msec
-no service password-encryption
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
 !
 hostname HQ-SW2
 !
+enable secret 5 REDACTED-HASH
 !
 !
+!
+ip ssh version 2
 no ip domain-lookup
+ip domain-name noclab.local
+!
+username netadmin secret 5 REDACTED-HASH
 !
 vtp mode transparent
 !
@@ -51,25 +57,38 @@ interface Port-channel1
 interface FastEthernet0/1
  switchport access vlan 10
  switchport mode access
+ switchport port-security
+ switchport port-security mac-address sticky 
+ switchport port-security mac-address sticky 00E0.A35A.EED5
  spanning-tree portfast
  spanning-tree bpduguard enable
 !
 interface FastEthernet0/2
  switchport access vlan 30
  switchport mode access
+ switchport port-security
+ switchport port-security mac-address sticky 
+ switchport port-security mac-address sticky 0007.EC25.B9E1
  spanning-tree portfast
  spanning-tree bpduguard enable
 !
 interface FastEthernet0/3
  switchport access vlan 40
  switchport mode access
+ switchport port-security
+ switchport port-security mac-address sticky 
+ switchport port-security mac-address sticky 0001.96EE.D106
  spanning-tree portfast
  spanning-tree bpduguard enable
 !
 interface FastEthernet0/4
- switchport access vlan 999
+ switchport access vlan 99
  switchport mode access
- shutdown
+ switchport port-security
+ switchport port-security mac-address sticky 
+ switchport port-security mac-address sticky 0004.9A1D.0270
+ spanning-tree portfast
+ spanning-tree bpduguard enable
 !
 interface FastEthernet0/5
  switchport access vlan 999
@@ -194,18 +213,33 @@ interface Vlan99
 !
 ip default-gateway 10.10.1.49
 !
+banner motd #================================================================================
+                        AUTHORIZED ACCESS ONLY
+================================================================================
+  This system is for authorized users only. Activity on this host may be
+  monitored and logged for security and auditing purposes. Unauthorized access
+  or misuse is strictly prohibited and may result in disciplinary action or
+  legal prosecution.
+================================================================================#
+logging 10.10.1.55
 !
 !
 !
+access-list 99 permit 10.10.1.48 0.0.0.15
 line con 0
 !
 line vty 0 4
- login
+ access-class 99 in
+ login local
+ transport input ssh
 line vty 5 15
- login
+ access-class 99 in
+ login local
+ transport input ssh
 !
 !
 !
+ntp server 10.10.1.55
 !
 end
 

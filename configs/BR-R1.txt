@@ -1,12 +1,14 @@
 !
 version 15.1
-no service timestamps log datetime msec
-no service timestamps debug datetime msec
-no service password-encryption
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
 !
 hostname BR-R1
 !
 !
+!
+enable secret 5 REDACTED-HASH
 !
 !
 ip dhcp excluded-address 10.10.2.1 10.10.2.10
@@ -30,6 +32,8 @@ no ipv6 cef
 !
 !
 !
+username netadmin privilege 15 secret 5 REDACTED-HASH
+!
 !
 license udi pid CISCO2911/K9 sn FTX1524TB4T-
 !
@@ -43,6 +47,8 @@ license udi pid CISCO2911/K9 sn FTX1524TB4T-
 !
 !
 !
+ip ssh version 2
+ip domain-name noclab.local
 !
 !
 spanning-tree mode pvst
@@ -99,19 +105,37 @@ ip flow-export version 9
 !
 !
 access-list 11 permit 10.10.2.0 0.0.0.255
+access-list 99 permit 10.10.1.48 0.0.0.15
+access-list 99 permit 10.10.2.192 0.0.0.15
+!
+banner motd #================================================================================
+                        AUTHORIZED ACCESS ONLY
+================================================================================
+  This system is for authorized users only. Activity on this host may be
+  monitored and logged for security and auditing purposes. Unauthorized access
+  or misuse is strictly prohibited and may result in disciplinary action or
+  legal prosecution.
+================================================================================#
 !
 !
 !
 !
-!
+logging 10.10.1.55
 line con 0
 !
 line aux 0
 !
 line vty 0 4
- login
+ access-class 99 in
+ login local
+ transport input ssh
+line vty 5 15
+ access-class 99 in
+ login local
+ transport input ssh
 !
 !
+ntp server 10.10.1.55
 !
 end
 

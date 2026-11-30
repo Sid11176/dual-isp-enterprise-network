@@ -2,11 +2,13 @@
 version 15.1
 no service timestamps log datetime msec
 no service timestamps debug datetime msec
-no service password-encryption
+service password-encryption
 !
 hostname INET
 !
 !
+!
+enable secret 5 REDACTED-HASH
 !
 !
 !
@@ -31,6 +33,7 @@ license udi pid CISCO2911/K9 sn FTX15244F4Z-
 !
 !
 !
+ip domain-name noclab.local
 !
 !
 spanning-tree mode pvst
@@ -76,6 +79,14 @@ ip flow-export version 9
 !
 !
 !
+banner motd #================================================================================
+                        AUTHORIZED ACCESS ONLY
+================================================================================
+  This system is for authorized users only. Activity on this host may be
+  monitored and logged for security and auditing purposes. Unauthorized access
+  or misuse is strictly prohibited and may result in disciplinary action or
+  legal prosecution.
+================================================================================#
 !
 !
 !
@@ -85,7 +96,11 @@ line con 0
 line aux 0
 !
 line vty 0 4
- login
+ no login
+ transport input none
+line vty 5 15
+ no login
+ transport input none
 !
 !
 !

@@ -1,6 +1,6 @@
 # Topology
 
-Source diagram: `docs/topology.drawio` (draw.io / diagrams.net), exported to `docs/images/topology.png`. The Mermaid version below renders on GitHub and doubles as a reference. NOC-SRV (VLAN 99, HQ-SW2 Fa0/5, added in Phase 4) is not drawn yet; add it when the diagram is next exported.
+Source diagram: `docs/topology.drawio` (draw.io / diagrams.net), exported to `docs/images/topology.png`. The Mermaid version below renders on GitHub and doubles as a reference. NOC-SRV (VLAN 99, HQ-SW1 Fa0/5, added in Phase 4) is included in the diagram and in the Mermaid version below.
 
 ```mermaid
 flowchart TB
@@ -15,6 +15,8 @@ flowchart TB
   SW1["HQ-SW1 (STP root)"]
   SW2["HQ-SW2 (STP secondary)"]
   BSW["BR-SW"]
+  NOC["NOC-SRV 10.10.1.55<br/>VLAN 99"]
+  PCM["PC-MGMT 10.10.1.54<br/>VLAN 99"]
 
   INET ---|"Gi0/2 - .18"| WEB
   ISPA ---|"Gi0/1 - Gi0/0"| INET
@@ -28,6 +30,8 @@ flowchart TB
   R2 ---|"Gi0/0 - Gi0/1 trunk"| SW2
   SW1 ===|"Fa0/23-24 LACP Po1"| SW2
   BR ---|"Gi0/0 - Gi0/1 trunk"| BSW
+  SW1 ---|"Fa0/5 access 99"| NOC
+  SW2 ---|"Fa0/4 access 99"| PCM
 ```
 
 ## Link table
@@ -46,6 +50,8 @@ flowchart TB
 | ISP-B to ISP-B-UP | ISP-B Gi0/2 | ISP-B-UP Gi0/0 | eBGP |
 | ISP-B-UP to INET | ISP-B-UP Gi0/1 | INET Gi0/1 | eBGP |
 | INET to web server | INET Gi0/2 | server NIC | routed |
+| HQ-SW1 to NOC-SRV | HQ-SW1 Fa0/5 | server NIC | access VLAN 99 |
+| HQ-SW2 to PC-MGMT | HQ-SW2 Fa0/4 | PC NIC | access VLAN 99 |
 
 ## Routing at a glance
 

@@ -15,12 +15,14 @@
 | D9 | Native VLAN 998 on trunks; unused ports in VLAN 999 and shut | Standard Layer 2 hardening |
 | D10 | PAT on each edge router, using 192.0.2.1 (R1) and 192.0.2.2 (R2) | Public pool is inside the block we advertise |
 | D11 | Named extended ACLs inbound on HQ subinterfaces | Policy sits next to the source; hit counts are easy to read |
-| D12 | SSH only, local user, VTY access-class limited to MGMT and IT | Basic management-plane hardening |
+| D12 | SSH only, local user, VTY `access-class 99` limited to the MGMT subnet (PC-MGMT) | Reaching MGMT with ping does not grant login; only the management host can open a session |
 | D13 | Branch uses a local DHCP pool and PAT in Phases 1 to 5; IPsec VPN added in Phase 6 | Keeps Tier 1 shippable without crypto |
 | D14 | ISPs advertise INET's prefixes with `network` statements; no default route from the ISPs | Packet Tracer has no `default-originate`; HQ only needs 8.8.8.8/32 and 203.0.113.16/30 |
 | D15 | NOC-SRV (10.10.1.55, VLAN 99) is the syslog, NTP and TFTP backup target; added in Phase 4 | Shows operations tooling; if Packet Tracer cannot do it, fall back to `show logging` buffers |
 | D16 | Port security on active access ports: sticky, maximum 1, violation shutdown (Phase 4) | Pairs with BPDU guard and parked unused ports |
 | D17 | The branch VPN peers on HQ-R2 (the ISP-B router) with mirrored crypto ACLs (HQ 10.10.0.0/23, branch 10.10.2.0/24) and a NAT exemption at the top of each NAT ACL (Phase 6) | The branch only has ISP-B; HQ-R2 already faces ISP-B |
+| D18 | Role-based permits sit above `deny 10.0.0.0/8`, then `permit ip any any`; SERVERS and MGMT carry no ACL (Phase 4) | Default-deny for internal networks with Internet for all; the HSRP standby router enforces the same policy |
+| D19 | `service timestamps log datetime msec` on HQ devices, with NTP from NOC-SRV (Phase 4) | Phase 5 incident timelines need one clock |
 
 ## Plan review findings (resolved in Phase 0)
 
@@ -36,17 +38,17 @@ Findings from checking the original phase guide against the IP plan. All were ac
 | R6 | INET cannot return traffic to the branch PAT address 198.51.100.10 unless ISP-B advertises 198.51.100.8/30 | ISP-B adds `network 198.51.100.8 mask 255.255.255.252` in Phase 3 |
 | R7 | Packet Tracer 9.0.1.0858 has no route-map, weight, local-pref, update-source, default-originate or iBGP (confirmed by the Phase 0 feature tests) | D3, D4, D5 and D14 replace the planned policy; README notes the limitation |
 
-## Draft ACL policy (finalised in Phase 4, `docs/acl-policy.md`)
+## ACL policy (implemented in Phase 4, see `docs/acl-policy.md`)
 
 | Source | Internet | Servers (VLAN 50) | Admin | IT | MGMT | Notes |
 |---|---|---|---|---|---|---|
-| USERS (10) | permit | permit | deny | deny | deny | DHCP permit first |
-| ADMIN (20) | permit | permit | n/a | deny | deny | |
-| IT (30) | permit | permit | permit | n/a | permit | |
+| USERS (10) | permit | permit | deny | deny | deny | DHCP and DNS permits first |
+| ADMIN (20) | permit | permit | n/a | deny | permit | |
+| IT (30) | permit | permit | deny | n/a | permit | |
 | GUEST (40) | permit | deny (DNS only to 10.10.1.36) | deny | deny | deny | DHCP and DNS permits first |
-| MGMT (99) | permit | permit | permit | permit | n/a | Management host |
+| MGMT (99) | permit | permit | permit | permit | n/a | No ACL; return traffic into USERS and GUEST is blocked by their ACLs |
 
-ACLs are stateless, so SERVERS and MGMT subinterfaces get no inbound deny that would block replies.
+ACLs are stateless, so SERVERS and MGMT subinterfaces get no inbound deny that would block replies. ADMIN and IT can reach MGMT by ping, but only the MGMT subnet can open SSH sessions (`access-class 99`).
 
 ## Known limitations (carry into the README)
 

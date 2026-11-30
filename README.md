@@ -4,7 +4,7 @@ A dual-homed, two-site enterprise network built in Cisco Packet Tracer. An HQ an
 
 ![Topology](docs/images/topology.png)
 
-> **Status:** Phase 3 complete (28 Nov 2026). Phase 4 is next. Update the table below as each phase is finished.
+> **Status:** Phase 4 complete (30 Nov 2026). Phase 5 is next. Update the table below as each phase is finished.
 
 ## Project status
 
@@ -14,7 +14,7 @@ A dual-homed, two-site enterprise network built in Cisco Packet Tracer. An HQ an
 | 1 | VLANs, trunks, LACP EtherChannel, RSTP | Complete |
 | 2 | HSRP gateways, OSPF | Complete |
 | 3 | ISP edge, eBGP, NAT, DHCP, DNS | Complete |
-| 4 | SSH hardening, ACL policy, port security, syslog/NTP/TFTP | Not started |
+| 4 | SSH hardening, ACL policy, port security, syslog/NTP/TFTP | Complete |
 | 5 | Failover tests, incident reports, runbooks | Not started |
 | 6 | IPsec site-to-site VPN (HQ to branch) | Not started |
 | 7 | Branch wireless (WPA2, guest network), optional | Not started |
@@ -77,7 +77,7 @@ Test procedures and evidence: [`failover-tests/`](failover-tests/).
 ## How to open the lab
 
 1. Install Cisco Packet Tracer (built with version 9.0.1.0858).
-2. Open the latest `.pkt` file in [`pkt/`](pkt/) (currently `v3-bgp-dual-isp.pkt`, Phase 3: ISPs, BGP, NAT, DHCP, DNS). It includes everything built in earlier phases. Each later phase replaces it with the updated file.
+2. Open the latest `.pkt` file in [`pkt/`](pkt/) (currently `v4-security.pkt`, Phase 4: SSH hardening, ACLs, port security, syslog, NTP, TFTP). It includes everything built in earlier phases. Each later phase replaces it with the updated file.
 
 3. Device configs are in [`configs/`](configs/) if you prefer reading to opening the lab.
 4. Credentials in published configs are placeholders only.
@@ -86,6 +86,8 @@ Test procedures and evidence: [`failover-tests/`](failover-tests/).
 
 - **NAT with dual-homing:** replies to traffic that left via ISP-B can arrive via ISP-A, at a router with no translation. Normal traffic follows ISP-A, so this appears only in edge cases. Production designs handle this differently.
 - **Packet Tracer BGP is basic:** Packet Tracer 9.0.1.0858 has no route-map, weight, local-pref, update-source, default-originate or iBGP (confirmed in Phase 0 tests). Inbound steering uses AS-path length through an extra upstream router; outbound uses HSRP plus a floating static default. A real network would use iBGP between the edge routers and local preference. Measured times are lab figures, not production figures.
+- **Stateless ACLs:** the client-VLAN ACLs judge return traffic on its own, so PC-MGMT can ping PC-ADMIN and PC-IT but not PC-USER1 or PC-GUEST. Packet Tracer provides no stateful inspection on these routers. See [`docs/acl-policy.md`](docs/acl-policy.md).
+- **Branch management depends on the VPN:** BR-R1 and BR-SW are configured for syslog, NTP and SSH from HQ MGMT, but cannot reach NOC-SRV until the Phase 6 VPN.
 - **ISP-B carries the branch VPN:** an ISP-B outage takes down branch connectivity to HQ.
 - **Wireless uses two APs:** Packet Tracer access points support one SSID each. A production design would use one AP or a controller with VLAN-mapped SSIDs.
 - **Simulator quirks:** occasional slow ping replies, settings not showing in `show` output, and pings failing despite correct configuration until devices are power-cycled. Save the running config before power-cycling.

@@ -24,13 +24,14 @@ Each ACL is proven with one permitted flow and one denied flow. Settings applied
 | Host | VLAN | Address | Switch port |
 |---|---|---|---|
 | PC-USER1 | 10 | `10.10.0.16` | HQ-SW1 Fa0/1 |
+| PC-USER2 | 10 | `10.10.0.17` | HQ-SW2 Fa0/1 |
 | PC-ADMIN | 20 | `10.10.0.146` | HQ-SW1 Fa0/2 |
-| PC-IT | 30 | `10.10.0.201` | HQ-SW2 Fa0/2 |
-| PC-GUEST | 40 | `10.10.1.9` | HQ-SW2 Fa0/3 |
+| PC-IT | 30 | `10.10.0.199` | HQ-SW2 Fa0/2 |
+| PC-GUEST | 40 | `10.10.1.8` | HQ-SW2 Fa0/3 |
 | PC-MGMT | 99 | `10.10.1.54` | HQ-SW2 Fa0/4 |
 | NOC-SRV | 99 | `10.10.1.55` | HQ-SW1 Fa0/5 |
 
-HSRP Active router during the tests: HQ-R1. Targets: DNS-DHCP `10.10.1.36`, intranet `10.10.1.37`, HQ-SW1 SVI `10.10.1.50`.
+HSRP Active router during the tests: HQ-R1. Targets: DNS-DHCP `10.10.1.36`, intranet `10.10.1.37`, HQ-SW1 SVI `10.10.1.50`. Addresses come from DHCP, so they are the leases held at the time of each test.
 
 ## 2. ACL policy test matrix
 
@@ -102,15 +103,12 @@ C:\>ipconfig /renew
 
 | # | Command | Expected | Why |
 |---|---|---|---|
-| U1 | `ping intranet.local` | Replies | Servers permit (the first packet can time out while ARP resolves) |
+| U1 | `ping intranet.local` | Name resolves to `10.10.1.37`; unreachable from `10.10.0.2` | DNS is permitted; ICMP to the server is not |
 | U2 | `ping 8.8.8.8` | Replies | `permit ip any any` |
-| U3 | `ping 10.10.0.146` (PC-ADMIN) | Unreachable from `10.10.0.2` | Internal deny, no client-to-client |
-| U4 | `ping 10.10.1.55` | Unreachable from `10.10.0.2` | Users have no MGMT permit |
-
-U5	PC-USER1	Web Browser: http://intranet.local	Page loads (no screenshot needed; the counter below proves it)
-
-U6	PC-USER1	ping PC-USER2	Replies, TTL 128 (layer 2 across Po1; the first request can time out)
-
+| U3 | `ping` PC-ADMIN | Unreachable from `10.10.0.2` | Internal deny, no client-to-client |
+| U4 | `ping 10.10.1.55` | Unreachable from `10.10.0.2` | USERS have no permit toward MGMT |
+| U5 | Web Browser: `http://intranet.local` | Page loads | The TCP 80 and 443 permits match (capture 3.2) |
+| U6 | `ping 10.10.0.17` (PC-USER2) | Replies, TTL 128 | Same VLAN: switched across Po1, the router and its ACL are not involved |
 
 ```
 C:\>ping intranet.local
@@ -160,10 +158,6 @@ Reply from 10.10.0.2: Destination host unreachable.
 
 Ping statistics for 10.10.1.55:
     Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),
-```
-
-![Intranet from PC-USER1](../docs/images/intranet-local.png)
-
 
 C:\>ping 10.10.0.17
 
@@ -176,14 +170,15 @@ Reply from 10.10.0.17: bytes=32 time<1ms TTL=128
 
 Ping statistics for 10.10.0.17:
     Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
-Approximate round trip times in milli-seconds:
-    Minimum = 0ms, Maximum = 1ms, Average = 0ms
+```
+
+![Intranet from PC-USER1](../docs/images/intranet-local.png)
 
 ### 2.3 ADMIN (`ADMIN-IN`)
 
 | # | Command | Expected | Why |
 |---|---|---|---|
-| A1 | `ping 10.10.1.55` | Replies | MGMT permit |
+| A1 | `ping 10.10.1.55` | Replies | ICMP to MGMT is permitted |
 | A2 | `ping 10.10.0.16` (PC-USER1) | Unreachable from `10.10.0.130` | Internal deny |
 
 ```
@@ -216,10 +211,9 @@ Ping statistics for 10.10.0.16:
 
 | # | Command | Expected | Why |
 |---|---|---|---|
-| I1 | `ping 10.10.1.50` | Replies | MGMT permit |
+| I1 | `ping 10.10.1.50` | Replies | ICMP to MGMT is permitted |
 | I2 | `ping 10.10.0.16` (PC-USER1) | Unreachable from `10.10.0.194` | Internal deny |
-
-I3	PC-IT	ping 10.10.1.54 (PC-MGMT)	Replies
+| I3 | `ping 10.10.1.54` (PC-MGMT) | Replies | ICMP to MGMT is permitted |
 
 ```
 C:\>ping 10.10.1.50
@@ -265,12 +259,10 @@ Approximate round trip times in milli-seconds:
 
 | # | Command | Expected | Why |
 |---|---|---|---|
-| M1 | `ping 10.10.0.146` (PC-ADMIN) | Replies | `ADMIN-IN` permits the MGMT subnet, so the reply passes |
-| M2 | `ping 10.10.0.16` (PC-USER1) | Timeout | The echo arrives, but the reply is dropped by `USERS-IN` (stateless; policy section 7) |
-
-M3	PC-MGMT	ping PC-GUEST	Replies
-
-M4	PC-MGMT	ping PC-IT	Replies
+| M1 | `ping 10.10.0.146` (PC-ADMIN) | Replies | `ADMIN-IN` permits ICMP to the MGMT subnet, so the reply passes |
+| M2 | `ping 10.10.0.16` (PC-USER1) | Replies, TTL 127 | `USERS-IN` permits ICMP echo replies to the MGMT subnet |
+| M3 | `ping 10.10.1.8` (PC-GUEST) | Replies | `GUEST-IN` permits ICMP echo replies to the MGMT subnet |
+| M4 | `ping 10.10.0.199` (PC-IT) | Replies | `IT-IN` permits ICMP to the MGMT subnet |
 
 ```
 C:\>ping 10.10.0.146
@@ -329,7 +321,49 @@ Approximate round trip times in milli-seconds:
     Minimum = 0ms, Maximum = 10ms, Average = 2ms
 ```
 
-## 3. ACL hit counters (HQ-R1, after the tests)
+## 3. ACL hit counters (HQ-R1)
+
+Two captures, taken after clearing the counters, because each run exercised different lines.
+
+### 3.1 ICMP and deny lines (after U1 to U4, G2 to G4, A1, A2, I1 to I3, M1 to M4)
+
+```
+HQ-R1#show access-lists 
+Standard IP access list 10
+    10 permit 10.10.0.0 0.0.1.255
+Standard IP access list 99
+    10 permit 10.10.1.48 0.0.0.15
+Extended IP access list USERS-IN
+    10 permit udp any eq bootpc any eq bootps
+    20 permit udp any host 10.10.1.36 eq domain (4 match(es))
+    30 permit tcp any host 10.10.1.37 eq www
+    40 permit tcp any host 10.10.1.37 eq 443
+    50 permit icmp any 10.10.1.48 0.0.0.15 echo-reply (8 match(es))
+    60 deny ip any 10.0.0.0 0.255.255.255 (16 match(es))
+    70 permit ip any any (431 match(es))
+Extended IP access list ADMIN-IN
+    10 permit udp any eq bootpc any eq bootps
+    20 permit udp any host 10.10.1.36 eq domain
+    30 permit ip any 10.10.1.32 0.0.0.15
+    40 permit icmp any 10.10.1.48 0.0.0.15 (4 match(es))
+    50 deny ip any 10.0.0.0 0.255.255.255
+    60 permit ip any any (430 match(es))
+Extended IP access list IT-IN
+    10 permit udp any eq bootpc any eq bootps
+    20 permit udp any host 10.10.1.36 eq domain
+    30 permit ip any 10.10.1.32 0.0.0.15
+    40 permit icmp any 10.10.1.48 0.0.0.15 (19 match(es))
+    50 deny ip any 10.0.0.0 0.255.255.255
+    60 permit ip any any (429 match(es))
+Extended IP access list GUEST-IN
+    10 permit udp any eq bootpc any eq bootps
+    20 permit udp any host 10.10.1.36 eq domain
+    30 permit icmp any 10.10.1.48 0.0.0.15 echo-reply (7 match(es))
+    40 deny ip any 10.0.0.0 0.255.255.255 (4 match(es))
+    50 permit ip any any (428 match(es))
+```
+
+### 3.2 Service lines (after browsing the intranet, DHCP renewals and DNS lookups)
 
 ```
 HQ-R1#show ip access-lists 
@@ -367,9 +401,9 @@ Extended IP access list GUEST-IN
     50 permit ip any any (1146 match(es))
 ```
 
-Each line a test exercised has moved: the DHCP permit on `GUEST-IN` (G5), the DNS permits (G3), the servers permit on `USERS-IN` (U1), the MGMT permits on `ADMIN-IN` and `IT-IN` (A1, I1, M1), and every internal deny. Lines no test touched (for example the IT servers permit and DNS permit) stay at zero, which is expected.
+Capture 3.1: the DNS permit (G3, U1 name resolution), the echo-reply permits on `USERS-IN` (M2) and `GUEST-IN` (M3), the ICMP permits on `ADMIN-IN` and `IT-IN` (A1, I1, I3, and the replies to M1 and M4), and every internal deny moved. Capture 3.2: the web permits on `USERS-IN` (TCP 80 and 443, from the intranet page in U5), the DHCP permits on all four ACLs and the DNS permit moved; the ICMP and deny lines show no counters there only because the counters were cleared between the two captures. The servers permit on `ADMIN-IN` and `IT-IN` was not exercised in either capture.
 
-HQ-R2 carries the same ACLs. Its counters on the test-specific lines stay near zero while HQ-R1 is Active. Its `permit ip any any` lines still climb, at almost the same rate as HQ-R1's. That is most likely the HSRP hellos HQ-R1 sends every few seconds: they arrive on every R2 client subinterface and match the final permit. DHCP broadcasts also reach both routers, so R2 shows a few `bootpc` matches.
+HQ-R2 carries the same ACLs. Its counters on the test-specific lines stay near zero while HQ-R1 is Active. Its `permit ip any any` lines still climb, at almost the same rate as HQ-R1's. That is most likely the HSRP hellos HQ-R1 sends every few seconds: they arrive on every R2 client subinterface and match the final permit.
 
 ## 4. SSH hardening
 
@@ -496,10 +530,13 @@ Fa0/1                        connected    10         a-full  a-100 10/100BaseTX
 
 - A router's "Destination host unreachable" reply comes from the subinterface that applied the ACL (for example `10.10.0.2` for USERS), which identifies the enforcing router.
 - The first ping to a new destination sometimes times out while ARP resolves; this is not an ACL effect.
-- PC-MGMT can reach PC-ADMIN and PC-IT but not PC-USER1 or PC-GUEST. This is an effect of stateless ACLs, not a fault, and is documented in `docs/acl-policy.md`.
+- USERS and GUEST can resolve `intranet.local` but cannot ping the server (G3 and G4, U1): DNS is permitted, ICMP is not.
+- PC-MGMT pings every VLAN (M1 to M4) while USERS and GUEST cannot ping any internal host (U1, U3, U4, G2, G4). The difference is the `echo-reply` permit toward the MGMT subnet on `USERS-IN` and `GUEST-IN`, as described in `docs/acl-policy.md` section 7.
+- PC-USER1 and PC-USER2 reach each other (U6) because same-VLAN traffic never reaches the router.
+- PC-IT and PC-MGMT ping each other (I3, M4), but only PC-MGMT can open an SSH session (section 4).
 
 ## 7. Conclusion
 
 - **Configured:** inbound ACLs on the four client subinterfaces of both HQ routers, SSH version 2 with source restriction on the VTY lines, Telnet disabled, and sticky port security on the active access ports.
-- **Verified:** each ACL permits its allowed flows and denies the rest, and the hit counters match; Telnet is refused and SSH works only from the MGMT VLAN; port security learned the sticky MACs and shut down a port on a second device.
+- **Verified:** USERS and GUEST cannot ping any internal host, PC-USER1 and PC-USER2 reach each other, PC-IT and PC-MGMT reach each other, and PC-MGMT reaches every VLAN; the hit counters match. Telnet is refused and SSH works only from the MGMT VLAN; port security learned the sticky MACs and shut down a port on a second device.
 - **Explained:** ACLs are stateless, so return traffic into a filtered VLAN is judged on its own; data-plane access to MGMT and permission to log in are controlled separately.

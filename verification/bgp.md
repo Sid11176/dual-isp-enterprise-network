@@ -20,6 +20,8 @@
 | 4 | HQ-R2: `show ip bgp` (prefix `8.8.8.8/32`) | Best path via `198.51.100.5`, AS path `64497 64499 64498` | PASS |
 | 5 | HQ-R1: `show ip route` (route to `8.8.8.8`) | BGP route via `198.51.100.1` | PASS |
 
+> **Note:** the tables in this file were captured in Phase 3, before each HQ router also originated its own NAT address as a `/32` (`192.0.2.1/32` on HQ-R1, `192.0.2.2/32` on HQ-R2; see `failover-tests/02-hsrp-active-failure.md`). Current tables also list those two prefixes. Path selection for the shared `192.0.2.0/24` is unchanged.
+
 ## 1. BGP session summary
 
 Only the neighbor tables are shown. Each session is Established (numeric prefix count in `State/PfxRcd`).

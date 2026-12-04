@@ -39,6 +39,8 @@ eBGP sessions: HQ-R1 to ISP-A, HQ-R2 to ISP-B, ISP-A to INET, ISP-B to ISP-B-UP,
 | Origin | Prefix | Purpose |
 |---|---|---|
 | AS 64500 (both HQ routers) | `192.0.2.0/24` | HQ public block, also the NAT pool range (`192.0.2.1` on R1, `192.0.2.2` on R2). Anchored by `ip route 192.0.2.0 255.255.255.0 Null0` on each router. |
+| AS 64500 (HQ-R1) | `192.0.2.1/32` | HQ-R1's NAT address. Anchored by `ip route 192.0.2.1 255.255.255.255 Null0`. |
+| AS 64500 (HQ-R2) | `192.0.2.2/32` | HQ-R2's NAT address. Anchored by `ip route 192.0.2.2 255.255.255.255 Null0`. |
 | AS 64497 (ISP-B) | `198.51.100.8/30` | Lets INET learn the branch PAT address (`198.51.100.10`). |
 | AS 64498 (INET) | `8.8.8.8/32`, `203.0.113.16/30` | Simulated Internet host and the public web server segment. |
 
@@ -73,13 +75,13 @@ HQ-R1: ip route 0.0.0.0 0.0.0.0 10.10.255.66 250
 HQ-R2: ip route 0.0.0.0 0.0.0.0 10.10.255.65 250
 ```
 
-If HQ-R1 loses its ISP-A routes, traffic follows the default to HQ-R2, which still holds its ISP-B routes and translates with its own NAT pool (`192.0.2.2`). Captured evidence of traffic translated on HQ-R2 is in `verification/nat-dhcp-dns.md`. The formal failover tests are in Phase 5.
+If HQ-R1 loses its ISP-A routes, traffic follows the default to HQ-R2, which still holds its ISP-B routes and translates with its own NAT pool (`192.0.2.2`). Captured evidence of traffic translated on HQ-R2 is in `verification/nat-dhcp-dns.md`. The formal failover tests are in `failover-tests/`.
 
 ## 5. Known limitations of this design
 
 1. **Routing loop for unknown destinations.** Because the ISPs cannot send a default route, each HQ router's only default points at the other. A packet for a destination in neither BGP table (for example `1.1.1.1`) bounces between HQ-R1 and HQ-R2 until TTL expires (`tracert 1.1.1.1` in `verification/bgp.md`). The lab's reachable destinations (`8.8.8.8`, `203.0.113.16/30`, `198.51.100.8/30`) are all in the BGP tables, so they are not affected. In production an ISP default route or a discard route would remove the loop.
 2. **Inbound preference is topology-driven.** HQ does not control which ISP the Internet uses to reach it. The preference for ISP-A exists only because INET's ISP-B path has an extra AS hop. Real-world inbound traffic engineering would use AS-path prepending or communities, which Packet Tracer cannot do (see section 6).
-3. **No shared NAT state between the HQ routers.** If return traffic arrives through the ISP link of the router that did not create the translation, that router cannot translate it. Normal traffic uses ISP-A, so this is uncommon. The design is documented as two independent PAT instances.
+3. **No shared NAT state between the HQ routers.** The design is two independent PAT instances, so a reply must return through the router that translated the traffic. Each router originates its own NAT address as a `/32`, so INET selects the return path by longest prefix and the reply reaches the translating router, including when HSRP moves the gateway to HQ-R2 (`failover-tests/02-hsrp-active-failure.md`). NAT state itself is still not shared, and a production network would normally use iBGP with local preference or a shared pool.
 4. **Branch private addresses are not reachable across the ISP path.** The branch reaches the Internet through PAT but cannot reach HQ private addresses (including DNS `10.10.1.36`) until the IPsec tunnel is built.
 
 ## 6. Packet Tracer 9.0.1.0858 constraints
@@ -106,6 +108,7 @@ HQ-R1                                   HQ-R2
 router bgp 64500                        router bgp 64500
  neighbor 198.51.100.1 remote-as 64496   neighbor 198.51.100.5 remote-as 64497
  network 192.0.2.0 mask 255.255.255.0    network 192.0.2.0 mask 255.255.255.0
+ network 192.0.2.1 mask 255.255.255.255  network 192.0.2.2 mask 255.255.255.255
 ```
 
 Router IDs are `10.10.255.1` (HQ-R1) and `10.10.255.2` (HQ-R2), matching their loopbacks, as shown in `show ip bgp summary`. `bgp router-id` was entered on both routers, but Packet Tracer does not write it to the exported startup config when it equals the ID the router already uses.

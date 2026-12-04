@@ -1,6 +1,6 @@
 # IP Plan
 
-Status: final for Phase 0 (locked 25 Nov 2026). Addresses marked **(plan)** were added during planning; everything else comes from the original phase guide.
+Status: final. Locked in Phase 0 (25 Nov 2026) and implemented as written through Phase 5.
 
 ## Address blocks
 
@@ -24,7 +24,7 @@ HSRP group number = VLAN ID. VIP is the first usable address. R1 = priority 110 
 | 30 | IT | 10.10.0.192 | /27 | .193 | .194 | .195 | .193-.198 |
 | 40 | GUEST | 10.10.1.0 | /27 | .1 | .2 | .3 | .1-.6 |
 | 50 | SERVERS | 10.10.1.32 | /28 | .33 | .34 | .35 | static, no DHCP pool |
-| 99 | MGMT | 10.10.1.48 | /28 | .49 | **.52 (plan)** | **.53 (plan)** | static, no DHCP pool |
+| 99 | MGMT | 10.10.1.48 | /28 | .49 | **.52** | **.53** | static, no DHCP pool |
 | 998 | NATIVE | none | | | | | unused, no IP |
 | 999 | PARKING | none | | | | | unused ports, shut |
 
@@ -47,7 +47,7 @@ Single router, so no HSRP. The gateway is BR-R1.
 |---|---|
 | HQ-R1 Loopback0 | 10.10.255.1/32 |
 | HQ-R2 Loopback0 | 10.10.255.2/32 |
-| BR-R1 Loopback0 **(plan)** | 10.10.255.3/32 |
+| BR-R1 Loopback0 | 10.10.255.3/32 |
 | HQ transit HQ-R1 Gi0/2 / HQ-R2 Gi0/2 | 10.10.255.65 / 10.10.255.66 (10.10.255.64/30) |
 
 ## Static hosts and device management
@@ -60,7 +60,7 @@ Single router, so no HSRP. The gateway is BR-R1.
 | NOC-SRV (syslog, NTP, TFTP) | 10.10.1.55/28 | 10.10.1.49 |
 | HQ-SW1 SVI VLAN 99 | 10.10.1.50 | 10.10.1.49 |
 | HQ-SW2 SVI VLAN 99 | 10.10.1.51 | 10.10.1.49 |
-| BR-SW SVI VLAN 199 **(plan)** | 10.10.2.194 | 10.10.2.193 |
+| BR-SW SVI VLAN 199 | 10.10.2.194 | 10.10.2.193 |
 
 ## Provider side
 
@@ -94,7 +94,7 @@ INET Loopback0 = 8.8.8.8/32. DNS: publicwebsite.com = 203.0.113.18, intranet.loc
 | 64499 | ISP-B-UP (upstream between ISP-B and INET; makes the ISP-B path one AS hop longer) |
 | 64498 | INET |
 
-Advertised by us: 192.0.2.0/24 (backed by a Null0 route on both edge routers).
+Advertised by us: 192.0.2.0/24 (backed by a Null0 route on both edge routers), plus each router's NAT address as a /32: 192.0.2.1/32 from HQ-R1 and 192.0.2.2/32 from HQ-R2.
 Advertised by INET: 8.8.8.8/32 and 203.0.113.16/30.
 Advertised by ISP-B: 198.51.100.8/30, so INET can return traffic to the branch PAT address.
 No ISP sends a default route (Packet Tracer has no `default-originate`).
@@ -107,7 +107,7 @@ No ISP sends a default route (Packet Tracer has no `default-originate`).
 | HQ-R1 to 8.8.8.8 | 64496 64498 (2 hops) | not learned by HQ-R1 | ISP-A (HQ-R1 is the HSRP active router) |
 | HQ-R2 to 8.8.8.8 | not learned by HQ-R2 | 64497 64499 64498 (3 hops) | ISP-B, used only after ISP-A is lost (traffic arrives via the floating default on HQ-R1) |
 
-## Switch port map (planned; Phase 1 cabling must match this table, or update it)
+## Switch port map
 
 | Device | Port | Connects to | Mode / VLAN |
 |---|---|---|---|

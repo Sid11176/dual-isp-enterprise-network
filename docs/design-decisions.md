@@ -8,12 +8,12 @@
 | D2 | OSPF only inside HQ; BGP is not redistributed into OSPF | Keeps internet routes out of the IGP; the HQ routers reach each other's exit through a floating static default (D4) |
 | D3 | No iBGP. HQ-R1 and HQ-R2 each run eBGP only to their own ISP | Packet Tracer 9 supports external BGP neighbors only. Loopbacks stay as OSPF and BGP router IDs |
 | D4 | Outbound exit via ISP-A because HQ-R1 is HSRP active. Floating static default (AD 250) on HQ-R1 via HQ-R2 (and the reverse on HQ-R2) covers an ISP failure | Without iBGP or BGP policy, a floating static route is how the other edge router becomes the exit when the BGP routes disappear |
-| D5 | Inbound preference for ISP-A: add ISP-B-UP (AS 64499) between ISP-B and INET so the path via ISP-B is longer | Packet Tracer has no route-map, so no prepend. A longer real path gives the same result and keeps NAT return traffic on HQ-R1 |
+| D5 | Inbound preference for ISP-A: add ISP-B-UP (AS 64499) between ISP-B and INET so the path via ISP-B is longer | Packet Tracer has no route-map, so no prepend. A longer real path gives the same result and keeps the shared /24 on ISP-A |
 | D6 | HSRP v2, group number = VLAN ID, R1 priority 110 with preempt | Predictable gateway; HQ-SW1 is STP root so root and HSRP active are on the same side |
 | D7 | LACP EtherChannel between HQ switches | Redundant link that is one logical trunk to STP |
 | D8 | Rapid PVST+ with explicit priorities for VLANs 10, 20, 30, 40, 50, 99: HQ-SW1 24576 (root), HQ-SW2 28672 (secondary) | Fast convergence; same result as `root primary` / `root secondary` but deterministic |
 | D9 | Native VLAN 998 on trunks; unused ports in VLAN 999 and shut | Standard Layer 2 hardening |
-| D10 | PAT on each edge router, using 192.0.2.1 (R1) and 192.0.2.2 (R2) | Public pool is inside the block we advertise |
+| D10 | PAT on each edge router, using 192.0.2.1 (R1) and 192.0.2.2 (R2) | Public pool is inside the block we advertise; each address is also advertised as a /32 (D21) |
 | D11 | Named extended ACLs inbound on HQ subinterfaces | Policy sits next to the source; hit counts are easy to read |
 | D12 | SSH only, local user, VTY `access-class 99` limited to the MGMT subnet (PC-MGMT) | Reaching MGMT with ping does not grant login; only the management host can open a session |
 | D13 | Branch uses a local DHCP pool and PAT in Phases 1 to 5; IPsec VPN added in Phase 6 | Keeps Tier 1 shippable without crypto |
@@ -21,8 +21,10 @@
 | D15 | NOC-SRV (10.10.1.55, VLAN 99) is the syslog, NTP and TFTP backup target; added in Phase 4 | Shows operations tooling; if Packet Tracer cannot do it, fall back to `show logging` buffers |
 | D16 | Port security on active access ports: sticky, maximum 1, violation shutdown (Phase 4) | Pairs with BPDU guard and parked unused ports |
 | D17 | The branch VPN peers on HQ-R2 (the ISP-B router) with mirrored crypto ACLs (HQ 10.10.0.0/23, branch 10.10.2.0/24) and a NAT exemption at the top of each NAT ACL (Phase 6) | The branch only has ISP-B; HQ-R2 already faces ISP-B |
-| D18 | Role-based permits sit above `deny 10.0.0.0/8`, then `permit ip any any`; SERVERS and MGMT carry no ACL (Phase 4) | Default-deny for internal networks with Internet for all; the HSRP standby router enforces the same policy |
+| D18 | Role-based permits sit above `deny 10.0.0.0/8`, then `permit ip any any`; SERVERS and MGMT carry no ACL (Phase 4). USERS get DNS and the intranet web ports only, ADMIN and IT get SERVERS plus ICMP to MGMT, GUEST gets DNS only | Default-deny for internal networks with Internet for all. Client VLANs get services, not ping, so they cannot probe the internal network. The HSRP standby router enforces the same policy |
 | D19 | `service timestamps log datetime msec` on HQ devices, with NTP from NOC-SRV (Phase 4) | Phase 5 incident timelines need one clock |
+| D20 | MGMT is the highest-privilege zone: no ACL, SSH source via `access-class 99`, and `permit icmp ... echo-reply` to the MGMT subnet in `USERS-IN` and `GUEST-IN` so MGMT can ping every VLAN | ACLs are stateless; without the reply permit, MGMT could not ping USERS or GUEST. Matching `echo-reply` only keeps those VLANs from starting a ping |
+| D21 | Each HQ router also originates its own NAT address as a /32 (`192.0.2.1/32` on HQ-R1, `192.0.2.2/32` on HQ-R2) | Test 02 showed that with only the shared /24, INET kept routing replies for `192.0.2.2` to HQ-R1 after HSRP moved the gateway to HQ-R2. Longest-prefix match sends each reply to the router that translated it, without route-maps or iBGP |
 
 ## Plan review findings (resolved in Phase 0)
 
@@ -40,20 +42,20 @@ Findings from checking the original phase guide against the IP plan. All were ac
 
 ## ACL policy (implemented in Phase 4, see `docs/acl-policy.md`)
 
-| Source | Internet | Servers (VLAN 50) | Admin | IT | MGMT | Notes |
-|---|---|---|---|---|---|---|
-| USERS (10) | permit | permit | deny | deny | deny | DHCP and DNS permits first |
-| ADMIN (20) | permit | permit | n/a | deny | permit | |
-| IT (30) | permit | permit | deny | n/a | permit | |
-| GUEST (40) | permit | deny (DNS only to 10.10.1.36) | deny | deny | deny | DHCP and DNS permits first |
-| MGMT (99) | permit | permit | permit | permit | n/a | No ACL; return traffic into USERS and GUEST is blocked by their ACLs |
+| Source | Internet | Servers (VLAN 50) | Other client VLANs | MGMT (VLAN 99) | Notes |
+|---|---|---|---|---|---|
+| USERS (10) | permit | DNS and intranet web (TCP 80/443) only; ping denied | deny | deny (echo reply only) | DHCP and DNS permits first; same-VLAN hosts reach each other at layer 2 |
+| ADMIN (20) | permit | permit | deny | ICMP only | |
+| IT (30) | permit | permit | deny | ICMP only | |
+| GUEST (40) | permit | DNS only (UDP 53 to 10.10.1.36) | deny | deny (echo reply only) | DHCP and DNS permits first |
+| MGMT (99) | permit | permit | ping permitted | n/a | No ACL; only source allowed to open SSH sessions |
 
-ACLs are stateless, so SERVERS and MGMT subinterfaces get no inbound deny that would block replies. ADMIN and IT can reach MGMT by ping, but only the MGMT subnet can open SSH sessions (`access-class 99`).
+ACLs are stateless, so SERVERS and MGMT subnets get no inbound deny that would block replies. USERS and GUEST permit only ICMP echo replies toward the MGMT subnet, which lets MGMT ping them while they cannot ping any internal host. ADMIN and IT can ping the MGMT subnet but nothing else there, and only the MGMT subnet can open SSH sessions (`access-class 99`).
 
 ## Known limitations (carry into the README)
 
 - Packet Tracer lacks BGP route-maps, weight, local-pref, update-source, default-originate and iBGP. Inbound steering uses AS-path length (an extra upstream router), outbound uses HSRP plus a floating static default. A real network would use iBGP between the edge routers and local-pref.
-- NAT with dual-homing: a reply that returns via the other ISP reaches a router with no translation. Normal traffic follows ISP-A, so this shows only in odd cases.
+- NAT with dual-homing: the two PAT instances share no state, so a reply must return through the router that translated it. The per-router /32s (D21) make this hold for the pool addresses, including during an HSRP failover (Test 02). A reply that arrives through the other ISP would still reach a router with no translation.
 - Packet Tracer simulates BGP, HSRP and OSPF without real timers or hardware behaviour, so measured failover times are lab numbers only.
 - If Phase 6 is built: an ISP-B outage takes down the branch.
 - If Phase 7 is built: Packet Tracer APs support one SSID each, so two APs are used.
@@ -65,18 +67,22 @@ Do not use: route-map, `update-source`, `default-originate`, `weight`, `bgp defa
 ```
 ! HQ-R1
 ip route 192.0.2.0 255.255.255.0 Null0
+ip route 192.0.2.1 255.255.255.255 Null0
 ip route 0.0.0.0 0.0.0.0 10.10.255.66 250
 router bgp 64500
  bgp router-id 10.10.255.1
  neighbor 198.51.100.1 remote-as 64496
  network 192.0.2.0 mask 255.255.255.0
+ network 192.0.2.1 mask 255.255.255.255
 ! HQ-R2
 ip route 192.0.2.0 255.255.255.0 Null0
+ip route 192.0.2.2 255.255.255.255 Null0
 ip route 0.0.0.0 0.0.0.0 10.10.255.65 250
 router bgp 64500
  bgp router-id 10.10.255.2
  neighbor 198.51.100.5 remote-as 64497
  network 192.0.2.0 mask 255.255.255.0
+ network 192.0.2.2 mask 255.255.255.255
 ! ISP-A
 router bgp 64496
  neighbor 198.51.100.2 remote-as 64500
@@ -99,6 +105,6 @@ router bgp 64498
 ```
 
 Checks:
-- INET: `show ip bgp` lists 192.0.2.0/24 twice; the best path (`>`) is via 198.51.100.13 (`64496 64500`).
+- INET: `show ip bgp` lists 192.0.2.0/24 twice; the best path (`>`) is via 198.51.100.13 (`64496 64500`). It also lists 192.0.2.1/32 via 198.51.100.13 and 192.0.2.2/32 via 198.51.100.21 (added for Test 02).
 - HQ-R1: `show ip bgp` has 8.8.8.8/32 via 198.51.100.1. HQ-R2 has it via 198.51.100.5.
 - Shut HQ-R1 Gi0/1: INET's best path for 192.0.2.0/24 becomes 198.51.100.21 (`64499 64497 64500`), and HQ-R1 `show ip route` shows the default `S* 0.0.0.0/0 [250/0] via 10.10.255.66`.

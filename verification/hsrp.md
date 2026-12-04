@@ -7,7 +7,7 @@
 | Topology file | `pkt/v2-routing.pkt` |
 | Configs | `configs/HQ-R1.txt`, `configs/HQ-R2.txt`, `configs/HQ-SW1.txt`, `configs/HQ-SW2.txt` |
 | Devices | HQ-R1, HQ-R2, HQ-SW1, HQ-SW2 (+ PC-USER1, PC-IT) |
-| Commit | `feat: add hsrp gateways and ospf` (hash: add after commit) |
+| Commit | `feat: add hsrp gateways and ospf` (hash: 5cbdfa9) |
 
 ## 1. Result summary
 

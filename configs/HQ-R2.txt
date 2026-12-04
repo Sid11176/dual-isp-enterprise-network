@@ -8,7 +8,7 @@ hostname HQ-R2
 !
 !
 !
-enable secret 5 REDACTED-HASH
+enable secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
 !
 !
 !
@@ -20,7 +20,7 @@ no ipv6 cef
 !
 !
 !
-username netadmin privilege 15 secret 5 REDACTED-HASH
+username netadmin privilege 15 secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
 !
 !
 license udi pid CISCO2911/K9 sn FTX1524U745-
@@ -141,12 +141,14 @@ router bgp 64500
  no synchronization
  neighbor 198.51.100.5 remote-as 64497
  network 192.0.2.0
+ network 192.0.2.2 mask 255.255.255.255
 !
 ip nat pool HQ-R2-PAT 192.0.2.2 192.0.2.2 netmask 255.255.255.0
 ip nat inside source list 10 pool HQ-R2-PAT overload
 ip classless
 ip route 192.0.2.0 255.255.255.0 Null0 
 ip route 0.0.0.0 0.0.0.0 10.10.255.65 250
+ip route 192.0.2.2 255.255.255.255 Null0 
 !
 ip flow-export version 9
 !
@@ -156,26 +158,29 @@ access-list 99 permit 10.10.1.48 0.0.0.15
 ip access-list extended USERS-IN
  permit udp any eq bootpc any eq bootps
  permit udp any host 10.10.1.36 eq domain
- permit ip any 10.10.1.32 0.0.0.15
+ permit tcp any host 10.10.1.37 eq www
+ permit tcp any host 10.10.1.37 eq 443
+ permit icmp any 10.10.1.48 0.0.0.15 echo-reply
  deny ip any 10.0.0.0 0.255.255.255
  permit ip any any
 ip access-list extended ADMIN-IN
  permit udp any eq bootpc any eq bootps
  permit udp any host 10.10.1.36 eq domain
  permit ip any 10.10.1.32 0.0.0.15
- permit ip any 10.10.1.48 0.0.0.15
+ permit icmp any 10.10.1.48 0.0.0.15
  deny ip any 10.0.0.0 0.255.255.255
  permit ip any any
 ip access-list extended IT-IN
  permit udp any eq bootpc any eq bootps
  permit udp any host 10.10.1.36 eq domain
  permit ip any 10.10.1.32 0.0.0.15
- permit ip any 10.10.1.48 0.0.0.15
+ permit icmp any 10.10.1.48 0.0.0.15
  deny ip any 10.0.0.0 0.255.255.255
  permit ip any any
 ip access-list extended GUEST-IN
  permit udp any eq bootpc any eq bootps
  permit udp any host 10.10.1.36 eq domain
+ permit icmp any 10.10.1.48 0.0.0.15 echo-reply
  deny ip any 10.0.0.0 0.255.255.255
  permit ip any any
 !

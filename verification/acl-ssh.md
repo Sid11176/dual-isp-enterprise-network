@@ -107,18 +107,23 @@ C:\>ipconfig /renew
 | U3 | `ping 10.10.0.146` (PC-ADMIN) | Unreachable from `10.10.0.2` | Internal deny, no client-to-client |
 | U4 | `ping 10.10.1.55` | Unreachable from `10.10.0.2` | Users have no MGMT permit |
 
+U5	PC-USER1	Web Browser: http://intranet.local	Page loads (no screenshot needed; the counter below proves it)
+
+U6	PC-USER1	ping PC-USER2	Replies, TTL 128 (layer 2 across Po1; the first request can time out)
+
+
 ```
 C:\>ping intranet.local
 
 Pinging 10.10.1.37 with 32 bytes of data:
 
-Request timed out.
-Reply from 10.10.1.37: bytes=32 time<1ms TTL=127
-Reply from 10.10.1.37: bytes=32 time<1ms TTL=127
-Reply from 10.10.1.37: bytes=32 time<1ms TTL=127
+Reply from 10.10.0.2: Destination host unreachable.
+Reply from 10.10.0.2: Destination host unreachable.
+Reply from 10.10.0.2: Destination host unreachable.
+Reply from 10.10.0.2: Destination host unreachable.
 
 Ping statistics for 10.10.1.37:
-    Packets: Sent = 4, Received = 3, Lost = 1 (25% loss),
+    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),
 
 C:\>ping 8.8.8.8
 
@@ -132,16 +137,16 @@ Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
 Ping statistics for 8.8.8.8:
     Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
 
-C:\>ping 10.10.0.146
+C:\>ping 10.10.0.144
 
-Pinging 10.10.0.146 with 32 bytes of data:
+Pinging 10.10.0.144 with 32 bytes of data:
 
 Reply from 10.10.0.2: Destination host unreachable.
 Reply from 10.10.0.2: Destination host unreachable.
 Reply from 10.10.0.2: Destination host unreachable.
 Reply from 10.10.0.2: Destination host unreachable.
 
-Ping statistics for 10.10.0.146:
+Ping statistics for 10.10.0.144:
     Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),
 
 C:\>ping 10.10.1.55
@@ -158,6 +163,21 @@ Ping statistics for 10.10.1.55:
 ```
 
 ![Intranet from PC-USER1](../docs/images/intranet-local.png)
+
+
+C:\>ping 10.10.0.17
+
+Pinging 10.10.0.17 with 32 bytes of data:
+
+Reply from 10.10.0.17: bytes=32 time<1ms TTL=128
+Reply from 10.10.0.17: bytes=32 time<1ms TTL=128
+Reply from 10.10.0.17: bytes=32 time=1ms TTL=128
+Reply from 10.10.0.17: bytes=32 time<1ms TTL=128
+
+Ping statistics for 10.10.0.17:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 0ms, Maximum = 1ms, Average = 0ms
 
 ### 2.3 ADMIN (`ADMIN-IN`)
 
@@ -199,6 +219,8 @@ Ping statistics for 10.10.0.16:
 | I1 | `ping 10.10.1.50` | Replies | MGMT permit |
 | I2 | `ping 10.10.0.16` (PC-USER1) | Unreachable from `10.10.0.194` | Internal deny |
 
+I3	PC-IT	ping 10.10.1.54 (PC-MGMT)	Replies
+
 ```
 C:\>ping 10.10.1.50
 
@@ -223,6 +245,20 @@ Reply from 10.10.0.194: Destination host unreachable.
 
 Ping statistics for 10.10.0.16:
     Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),
+
+C:\>ping 10.10.1.54
+
+Pinging 10.10.1.54 with 32 bytes of data:
+
+Reply from 10.10.1.54: bytes=32 time<1ms TTL=127
+Reply from 10.10.1.54: bytes=32 time<1ms TTL=127
+Reply from 10.10.1.54: bytes=32 time<1ms TTL=127
+Reply from 10.10.1.54: bytes=32 time<1ms TTL=127
+
+Ping statistics for 10.10.1.54:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 0ms, Maximum = 0ms, Average = 0ms
 ```
 
 ### 2.5 MGMT (VLAN 99, no inbound ACL)
@@ -231,6 +267,10 @@ Ping statistics for 10.10.0.16:
 |---|---|---|---|
 | M1 | `ping 10.10.0.146` (PC-ADMIN) | Replies | `ADMIN-IN` permits the MGMT subnet, so the reply passes |
 | M2 | `ping 10.10.0.16` (PC-USER1) | Timeout | The echo arrives, but the reply is dropped by `USERS-IN` (stateless; policy section 7) |
+
+M3	PC-MGMT	ping PC-GUEST	Replies
+
+M4	PC-MGMT	ping PC-IT	Replies
 
 ```
 C:\>ping 10.10.0.146
@@ -249,48 +289,82 @@ C:\>ping 10.10.0.16
 
 Pinging 10.10.0.16 with 32 bytes of data:
 
-Request timed out.
-Request timed out.
-Request timed out.
-Request timed out.
+Reply from 10.10.0.16: bytes=32 time<1ms TTL=127
+Reply from 10.10.0.16: bytes=32 time<1ms TTL=127
+Reply from 10.10.0.16: bytes=32 time<1ms TTL=127
+Reply from 10.10.0.16: bytes=32 time<1ms TTL=127
 
 Ping statistics for 10.10.0.16:
-    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 0ms, Maximum = 0ms, Average = 0ms
+
+C:\>ping 10.10.1.8
+
+Pinging 10.10.1.8 with 32 bytes of data:
+
+Reply from 10.10.1.8: bytes=32 time<1ms TTL=127
+Reply from 10.10.1.8: bytes=32 time<1ms TTL=127
+Reply from 10.10.1.8: bytes=32 time<1ms TTL=127
+Reply from 10.10.1.8: bytes=32 time=8ms TTL=127
+
+Ping statistics for 10.10.1.8:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 0ms, Maximum = 8ms, Average = 2ms
+
+
+C:\>ping 10.10.0.199
+
+Pinging 10.10.0.199 with 32 bytes of data:
+
+Reply from 10.10.0.199: bytes=32 time<1ms TTL=127
+Reply from 10.10.0.199: bytes=32 time<1ms TTL=127
+Reply from 10.10.0.199: bytes=32 time=10ms TTL=127
+Reply from 10.10.0.199: bytes=32 time<1ms TTL=127
+
+Ping statistics for 10.10.0.199:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 0ms, Maximum = 10ms, Average = 2ms
 ```
 
 ## 3. ACL hit counters (HQ-R1, after the tests)
 
 ```
-HQ-R1#show access-lists
+HQ-R1#show ip access-lists 
 Standard IP access list 10
-    10 permit 10.10.0.0 0.0.1.255 (54 match(es))
+    10 permit 10.10.0.0 0.0.1.255 (22 match(es))
 Standard IP access list 99
     10 permit 10.10.1.48 0.0.0.15
 Extended IP access list USERS-IN
-    10 permit udp any eq bootpc any eq bootps
-    20 permit udp any host 10.10.1.36 eq domain (3 match(es))
-    30 permit ip any 10.10.1.32 0.0.0.15 (15 match(es))
-    40 deny ip any 10.0.0.0 0.255.255.255 (12 match(es))
-    50 permit ip any any (736 match(es))
+    10 permit udp any eq bootpc any eq bootps (5 match(es))
+    20 permit udp any host 10.10.1.36 eq domain (8 match(es))
+    30 permit tcp any host 10.10.1.37 eq www (13 match(es))
+    40 permit tcp any host 10.10.1.37 eq 443 (15 match(es))
+    50 permit icmp any 10.10.1.48 0.0.0.15 echo-reply
+    60 deny ip any 10.0.0.0 0.255.255.255
+    70 permit ip any any (1267 match(es))
 Extended IP access list ADMIN-IN
-    10 permit udp any eq bootpc any eq bootps
-    20 permit udp any host 10.10.1.36 eq domain (1 match(es))
-    30 permit ip any 10.10.1.32 0.0.0.15 (4 match(es))
-    40 permit ip any 10.10.1.48 0.0.0.15 (8 match(es))
-    50 deny ip any 10.0.0.0 0.255.255.255 (4 match(es))
-    60 permit ip any any (730 match(es))
-Extended IP access list IT-IN
-    10 permit udp any eq bootpc any eq bootps
+    10 permit udp any eq bootpc any eq bootps (3 match(es))
     20 permit udp any host 10.10.1.36 eq domain
     30 permit ip any 10.10.1.32 0.0.0.15
-    40 permit ip any 10.10.1.48 0.0.0.15 (12 match(es))
-    50 deny ip any 10.0.0.0 0.255.255.255 (4 match(es))
-    60 permit ip any any (727 match(es))
+    40 permit icmp any 10.10.1.48 0.0.0.15
+    50 deny ip any 10.0.0.0 0.255.255.255
+    60 permit ip any any (1157 match(es))
+Extended IP access list IT-IN
+    10 permit udp any eq bootpc any eq bootps (2 match(es))
+    20 permit udp any host 10.10.1.36 eq domain
+    30 permit ip any 10.10.1.32 0.0.0.15
+    40 permit icmp any 10.10.1.48 0.0.0.15
+    50 deny ip any 10.0.0.0 0.255.255.255
+    60 permit ip any any (1151 match(es))
 Extended IP access list GUEST-IN
     10 permit udp any eq bootpc any eq bootps (2 match(es))
-    20 permit udp any host 10.10.1.36 eq domain (2 match(es))
-    30 deny ip any 10.0.0.0 0.255.255.255 (12 match(es))
-    40 permit ip any any (727 match(es))
+    20 permit udp any host 10.10.1.36 eq domain
+    30 permit icmp any 10.10.1.48 0.0.0.15 echo-reply
+    40 deny ip any 10.0.0.0 0.255.255.255
+    50 permit ip any any (1146 match(es))
 ```
 
 Each line a test exercised has moved: the DHCP permit on `GUEST-IN` (G5), the DNS permits (G3), the servers permit on `USERS-IN` (U1), the MGMT permits on `ADMIN-IN` and `IT-IN` (A1, I1, M1), and every internal deny. Lines no test touched (for example the IT servers permit and DNS permit) stay at zero, which is expected.

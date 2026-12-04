@@ -13,20 +13,32 @@ This test proves inbound route selection. Client pings are secondary evidence.
 ## Baseline
 Both paths to `192.0.2.0/24` are present. INET prefers ISP-A (`198.51.100.13`, AS path length 2) over the ISP-B-UP path (`198.51.100.21`, length 3).
 ```text
-INET#show ip bgp
+INET#show ip bgp 
+BGP table version is 14, local router ID is 8.8.8.8
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale
+Origin codes: i - IGP, e - EGP, ? - incomplete
+
    Network          Next Hop            Metric LocPrf Weight Path
 *> 8.8.8.8/32        0.0.0.0                  0     0 32768 i
 *  192.0.2.0/24      198.51.100.21            0     0     0 64499 64497 64500 i
 *>                   198.51.100.13            0     0     0 64496 64500 i
+*> 192.0.2.1/32      198.51.100.13            0     0     0 64496 64500 i
+*> 192.0.2.2/32      198.51.100.21            0     0     0 64499 64497 64500 i
 *> 198.51.100.8/30   198.51.100.21            0     0     0 64499 64497 i
 *> 203.0.113.16/30   0.0.0.0                  0     0 32768 i
 ```
 
 ## Fault
 ```text
-INET(config-if)# shutdown          (interface g0/0)
+INET(config)#interface g0/0
+INET(config-if)#shutdown
+
+INET(config-if)#
 %LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to administratively down
 %BGP-5-ADJCHANGE: neighbor 198.51.100.13 Down Interface flap
+
+%LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/0, changed state to down
 ```
 ```text
 C:\>ping -t 8.8.8.8      (excerpt)
@@ -41,31 +53,170 @@ Replies resumed with TTL 252, one hop longer than before.
 
 ### State during the fault
 ```text
-INET#show ip bgp
+INET#show ip bgp 
+BGP table version is 10, local router ID is 8.8.8.8
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale
+Origin codes: i - IGP, e - EGP, ? - incomplete
+
+   Network          Next Hop            Metric LocPrf Weight Path
+*> 8.8.8.8/32        0.0.0.0                  0     0 32768 i
 *> 192.0.2.0/24      198.51.100.21            0     0     0 64499 64497 64500 i
+*> 192.0.2.2/32      198.51.100.21            0     0     0 64499 64497 64500 i
+*> 198.51.100.8/30   198.51.100.21            0     0     0 64499 64497 i
+*> 203.0.113.16/30   0.0.0.0                  0     0 32768 i
 
 HQ-R1#show ip route | include 0.0.0.0
+Gateway of last resort is 10.10.255.66 to network 0.0.0.0
+     10.0.0.0/8 is variably subnetted, 16 subnets, 6 masks
 S*   0.0.0.0/0 [250/0] via 10.10.255.66
 ```
 HQ-R1 holds only its floating static default (AD 250, via HQ-R2); no BGP-learned default is installed.
 
 ## Restore
 ```text
-INET(config-if)# no shutdown          (interface g0/0)
-%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up
-%BGP-5-ADJCHANGE: neighbor 198.51.100.13 Up
-```
-```text
-C:\>ping -t 8.8.8.8      (started during the fault, restore applied mid-run)
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252     (x7, during fault)
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=253     (x9, after restore)
+INET(config)#interface g0/0
+INET(config-if)#no shutdown
 
-Packets: Sent = 16, Received = 16, Lost = 0 (0% loss)
+INET(config-if)#
+%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up
+
+%LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/0, changed state to up
 ```
 ```text
-INET#show ip bgp
+C:\>ping -t 8.8.8.8
+
+Pinging 8.8.8.8 with 32 bytes of data:
+
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
+Reply from 8.8.8.8: bytes=32 time=10ms TTL=253
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
+Reply from 8.8.8.8: bytes=32 time=20ms TTL=253
+Reply from 8.8.8.8: bytes=32 time=10ms TTL=253
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
+Reply from 8.8.8.8: bytes=32 time=11ms TTL=253
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
+Reply from 8.8.8.8: bytes=32 time=12ms TTL=253
+Request timed out.
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=13ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=17ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
+
+Ping statistics for 8.8.8.8:
+    Packets: Sent = 108, Received = 107, Lost = 1 (1% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 0ms, Maximum = 20ms, Average = 2ms
+```
+```text
+INET#show ip bgp 
+BGP table version is 12, local router ID is 8.8.8.8
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale
+Origin codes: i - IGP, e - EGP, ? - incomplete
+
+   Network          Next Hop            Metric LocPrf Weight Path
+*> 8.8.8.8/32        0.0.0.0                  0     0 32768 i
 *  192.0.2.0/24      198.51.100.21            0     0     0 64499 64497 64500 i
 *>                   198.51.100.13            0     0     0 64496 64500 i
+*> 192.0.2.1/32      198.51.100.13            0     0     0 64496 64500 i
+*> 192.0.2.2/32      198.51.100.21            0     0     0 64499 64497 64500 i
+*> 198.51.100.8/30   198.51.100.21            0     0     0 64499 64497 i
+*> 203.0.113.16/30   0.0.0.0                  0     0 32768 i
 ```
 
 ## Result

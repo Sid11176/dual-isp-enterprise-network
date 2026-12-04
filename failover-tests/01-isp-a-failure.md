@@ -12,13 +12,22 @@
 HQ-R1 learns the Internet prefixes from ISP-A over eBGP; the floating static default is installed but not preferred.
 
 ```text
-HQ-R1#show ip bgp
+HQ-R1#show ip bgp 
+BGP table version is 6, local router ID is 10.10.255.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale
+Origin codes: i - IGP, e - EGP, ? - incomplete
+
    Network          Next Hop            Metric LocPrf Weight Path
 *> 8.8.8.8/32        198.51.100.1             0     0     0 64496 64498 i
+*> 192.0.2.0/24      0.0.0.0                  0     0     0 64500 i
+*> 192.0.2.1/32      0.0.0.0                  0     0     0 64500 i
 *> 198.51.100.8/30   198.51.100.1             0     0     0 64496 64498 64499 64497 i
 *> 203.0.113.16/30   198.51.100.1             0     0     0 64496 64498 i
 
 HQ-R1#show ip route | include 0.0.0.0
+Gateway of last resort is 10.10.255.66 to network 0.0.0.0
+     10.0.0.0/8 is variably subnetted, 16 subnets, 6 masks
 S*   0.0.0.0/0 [250/0] via 10.10.255.66
 ```
 ```text
@@ -45,9 +54,15 @@ Packets: Sent = 18, Received = 17, Lost = 1 (6% loss)
 
 ### State during the fault
 ```text
-HQ-R1#show ip bgp
+HQ-R1#show ip bgp 
+BGP table version is 9, local router ID is 10.10.255.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale
+Origin codes: i - IGP, e - EGP, ? - incomplete
+
    Network          Next Hop            Metric LocPrf Weight Path
 *> 192.0.2.0/24      0.0.0.0                  0     0     0 64500 i
+*> 192.0.2.1/32      0.0.0.0                  0     0     0 64500 i
 ```
 ```text
 C:\>tracert 8.8.8.8
@@ -72,15 +87,28 @@ HQ-R1(config-if)# no shutdown
 *Nov 30, 01:29:49.2929: %LINK-5-CHANGED: Interface GigabitEthernet0/1, changed state to up
 ```
 ```text
-HQ-R1#show ip bgp
+HQ-R1#show ip bgp 
+BGP table version is 12, local router ID is 10.10.255.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale
+Origin codes: i - IGP, e - EGP, ? - incomplete
+
+   Network          Next Hop            Metric LocPrf Weight Path
 *> 8.8.8.8/32        198.51.100.1             0     0     0 64496 64498 i
 *> 192.0.2.0/24      0.0.0.0                  0     0     0 64500 i
+*> 192.0.2.1/32      0.0.0.0                  0     0     0 64500 i
 *> 198.51.100.8/30   198.51.100.1             0     0     0 64496 64498 64499 64497 i
 *> 203.0.113.16/30   198.51.100.1             0     0     0 64496 64498 i
 
 C:\>tracert 8.8.8.8
-  2   0 ms      0 ms      0 ms      198.51.100.1
-  3   11 ms     11 ms     0 ms      8.8.8.8
+
+Tracing route to 8.8.8.8 over a maximum of 30 hops: 
+
+  1   4 ms      4 ms      4 ms      10.10.0.2
+  2   6 ms      6 ms      6 ms      198.51.100.1
+  3   8 ms      8 ms      8 ms      8.8.8.8
+
+Trace complete.
 ```
 
 ## Result

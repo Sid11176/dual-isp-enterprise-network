@@ -83,125 +83,8 @@ INET(config-if)#
 
 %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/0, changed state to up
 ```
-```text
-C:\>ping -t 8.8.8.8
+No timeouts were observed on the continuous ping during the restore; the only losses occurred during the fault. INET's table after the restore shows the path back via ISP-A:
 
-Pinging 8.8.8.8 with 32 bytes of data:
-
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
-Reply from 8.8.8.8: bytes=32 time=10ms TTL=253
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
-Reply from 8.8.8.8: bytes=32 time=20ms TTL=253
-Reply from 8.8.8.8: bytes=32 time=10ms TTL=253
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
-Reply from 8.8.8.8: bytes=32 time=11ms TTL=253
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=253
-Reply from 8.8.8.8: bytes=32 time=12ms TTL=253
-Request timed out.
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=13ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=11ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=17ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time=10ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-Reply from 8.8.8.8: bytes=32 time<1ms TTL=252
-
-Ping statistics for 8.8.8.8:
-    Packets: Sent = 108, Received = 107, Lost = 1 (1% loss),
-Approximate round trip times in milli-seconds:
-    Minimum = 0ms, Maximum = 20ms, Average = 2ms
-```
 ```text
 INET#show ip bgp 
 BGP table version is 12, local router ID is 8.8.8.8
@@ -225,15 +108,17 @@ Origin codes: i - IGP, e - EGP, ? - incomplete
 | Best path for `192.0.2.0/24` moves to ISP-B-UP when the ISP-A link fails | Pass | Best path via `198.51.100.21`, AS path `64499 64497 64500` |
 | Best path returns to ISP-A on restore | Pass | Best path via `198.51.100.13`, AS path `64496 64500`; ISP-B-UP retained as alternate |
 | Outbound traffic recovers without intervention | Pass | 2 lost replies, then floating static via HQ-R2; TTL 252 |
-| Restore is non-disruptive | Pass | 0 lost replies; TTL 252 → 253 marks the return to the shorter path |
+| Restore is non-disruptive | Pass | No timeouts during the restore; INET best path back via `198.51.100.13`, ISP-B-UP retained as alternate |
 
 ## Findings
-- **Inbound preference is set by AS-path length alone.** The ISP-B-UP transit router lengthens the ISP-B path to 3, so INET prefers ISP-A (2) and fails over to ISP-B-UP only when the ISP-A path disappears. No policy attributes are involved, because Packet Tracer 9 does not support them.
+- **The shared `/24` is steered by AS-path length alone.** The ISP-B-UP transit router lengthens the ISP-B path to 3, so INET prefers ISP-A (2) and fails over to ISP-B-UP only when the ISP-A path disappears. No policy attributes are involved, because Packet Tracer 9 does not support them.
+- **The per-router `/32`s are selected by prefix length.** INET holds `192.0.2.1/32` via ISP-A and `192.0.2.2/32` via ISP-B-UP in the baseline. During the fault the `192.0.2.1/32` entry disappears with the ISP-A path, and `192.0.2.2/32` is unchanged.
 - **Brief outbound loss.** While INET's ISP-A link was down, ISP-A returned one "Destination host unreachable" and one probe timed out (2 lost replies). HQ-R1 then used its floating static default via HQ-R2 and replies resumed without intervention.
-- **Relation to Test 02.** The inbound path moves here because ISP-A reachability is lost. In Test 02, HQ-R1's LAN-side failure leaves the ISP-A session and its advertisement intact, so INET does not re-select and the return path is not corrected.
+- **Relation to Test 02.** The `/24` moves here because ISP-A reachability is lost. In Test 02, HQ-R1's LAN-side failure leaves the ISP-A session and the `/24` intact, so INET does not re-select it. Replies still reach HQ-R2 there because each router also originates its own NAT address as a `/32`, which INET selects by longest prefix.
 
 ## Limitations
 - Single run.
+- The restore result is an observation of the continuous ping (no timeouts); the ping output through the restore was not saved.
 - The failure is injected on the INET side of the ISP-A link; HQ-R1's BGP table was not captured during the fault (its default route output is used instead).
 
 *Lab figures only (Cisco Packet Tracer 9.0.1.0858).*

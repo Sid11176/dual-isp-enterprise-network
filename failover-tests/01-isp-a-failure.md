@@ -114,7 +114,7 @@ Trace complete.
 ## Result
 | Check | Result | Evidence |
 |---|---|---|
-| BGP session to ISP-A drops; ISP-A routes withdrawn | Pass | Adjacency down log; BGP table reduced to `192.0.2.0/24` |
+| BGP session to ISP-A drops; ISP-A routes withdrawn | Pass | Adjacency down log; BGP table reduced to the locally originated `192.0.2.0/24` and `192.0.2.1/32` |
 | Internet reachable via HQ-R2 | Pass | 1 lost reply at cutover; tracert via `10.10.0.3` → ISP-B; TTL 253 → 252 |
 | Source NAT'd to `192.0.2.2` | Pass | HQ-R2 translations for PC-USER1 sessions to `203.0.113.18` |
 | Automatic return to ISP-A on restore | Pass | `no shutdown` only; BGP routes re-learned, tracert back via `198.51.100.1` |

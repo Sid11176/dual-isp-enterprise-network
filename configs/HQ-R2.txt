@@ -8,7 +8,7 @@ hostname HQ-R2
 !
 !
 !
-enable secret 5 REDACTED-HASH
+enable secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
 !
 !
 !
@@ -20,15 +20,29 @@ no ipv6 cef
 !
 !
 !
-username netadmin privilege 15 secret 5 REDACTED-HASH
+username netadmin privilege 15 secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
 !
 !
 license udi pid CISCO2911/K9 sn FTX1524U745-
+license boot module c2900 technology-package securityk9
 !
 !
 !
+crypto isakmp policy 10
+ encr aes
+ authentication pre-share
+ group 2
+!
+crypto isakmp key NETADMIN address 198.51.100.10
 !
 !
+!
+crypto ipsec transform-set VPN-TS esp-aes esp-sha-hmac
+!
+crypto map VPN-MAP 10 ipsec-isakmp 
+ set peer 198.51.100.10
+ set transform-set VPN-TS 
+ match address 110
 !
 !
 !
@@ -117,6 +131,7 @@ interface GigabitEthernet0/1
  ip nat outside
  duplex auto
  speed auto
+ crypto map VPN-MAP
 !
 interface GigabitEthernet0/2
  ip address 10.10.255.66 255.255.255.252
@@ -144,16 +159,16 @@ router bgp 64500
  network 192.0.2.2 mask 255.255.255.255
 !
 ip nat pool HQ-R2-PAT 192.0.2.2 192.0.2.2 netmask 255.255.255.0
-ip nat inside source list 10 pool HQ-R2-PAT overload
+ip nat inside source list HQ-IPSEC-NAT pool HQ-R2-PAT overload
 ip classless
 ip route 192.0.2.0 255.255.255.0 Null0 
 ip route 0.0.0.0 0.0.0.0 10.10.255.65 250
 ip route 192.0.2.2 255.255.255.255 Null0 
+ip route 10.10.2.0 255.255.255.0 198.51.100.5 
 !
 ip flow-export version 9
 !
 !
-access-list 10 permit 10.10.0.0 0.0.1.255
 access-list 99 permit 10.10.1.48 0.0.0.15
 ip access-list extended USERS-IN
  permit udp any eq bootpc any eq bootps
@@ -183,6 +198,10 @@ ip access-list extended GUEST-IN
  permit icmp any 10.10.1.48 0.0.0.15 echo-reply
  deny ip any 10.0.0.0 0.255.255.255
  permit ip any any
+access-list 110 permit ip 10.10.0.0 0.0.1.255 10.10.2.0 0.0.0.255
+ip access-list extended HQ-IPSEC-NAT
+ deny ip 10.10.0.0 0.0.1.255 10.10.2.0 0.0.0.255
+ permit ip 10.10.0.0 0.0.1.255 any
 !
 banner motd #================================================================================
                         AUTHORIZED ACCESS ONLY

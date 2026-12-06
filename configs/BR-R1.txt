@@ -8,7 +8,7 @@ hostname BR-R1
 !
 !
 !
-enable secret 5 REDACTED-HASH
+enable secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
 !
 !
 ip dhcp excluded-address 10.10.2.1 10.10.2.10
@@ -32,15 +32,29 @@ no ipv6 cef
 !
 !
 !
-username netadmin privilege 15 secret 5 REDACTED-HASH
+username netadmin privilege 15 secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
 !
 !
 license udi pid CISCO2911/K9 sn FTX1524TB4T-
+license boot module c2900 technology-package securityk9
 !
 !
 !
+crypto isakmp policy 10
+ encr aes
+ authentication pre-share
+ group 2
+!
+crypto isakmp key NETADMIN address 198.51.100.6
 !
 !
+!
+crypto ipsec transform-set VPN-TS esp-aes esp-sha-hmac
+!
+crypto map VPN-MAP 10 ipsec-isakmp 
+ set peer 198.51.100.6
+ set transform-set VPN-TS 
+ match address 110
 !
 !
 !
@@ -70,11 +84,13 @@ interface GigabitEthernet0/0.110
  encapsulation dot1Q 110
  ip address 10.10.2.1 255.255.255.128
  ip nat inside
+ ip access-group BR-STAFF-IN in
 !
 interface GigabitEthernet0/0.140
  encapsulation dot1Q 140
  ip address 10.10.2.129 255.255.255.192
  ip nat inside
+ ip access-group BR-GUEST-IN in
 !
 interface GigabitEthernet0/0.199
  encapsulation dot1Q 199
@@ -86,6 +102,7 @@ interface GigabitEthernet0/1
  ip nat outside
  duplex auto
  speed auto
+ crypto map VPN-MAP
 !
 interface GigabitEthernet0/2
  no ip address
@@ -97,16 +114,36 @@ interface Vlan1
  no ip address
  shutdown
 !
-ip nat inside source list 11 interface GigabitEthernet0/1 overload
+ip nat inside source list BR-IPSEC-NAT interface GigabitEthernet0/1 overload
 ip classless
 ip route 0.0.0.0 0.0.0.0 198.51.100.9 
+ip route 10.10.0.0 255.255.254.0 198.51.100.9 
 !
 ip flow-export version 9
 !
 !
-access-list 11 permit 10.10.2.0 0.0.0.255
 access-list 99 permit 10.10.1.48 0.0.0.15
 access-list 99 permit 10.10.2.192 0.0.0.15
+access-list 110 permit ip 10.10.2.0 0.0.0.255 10.10.0.0 0.0.1.255
+ip access-list extended BR-IPSEC-NAT
+ deny ip 10.10.2.0 0.0.0.255 10.10.0.0 0.0.1.255
+ permit ip 10.10.2.0 0.0.0.255 any
+ip access-list extended BR-STAFF-IN
+ permit udp any eq bootpc any eq bootps
+ permit udp any host 10.10.1.36 eq domain
+ permit tcp any host 10.10.1.37 eq www
+ permit tcp any host 10.10.1.37 eq 443
+ permit icmp any 10.10.1.48 0.0.0.15 echo-reply
+ permit icmp any 10.10.2.192 0.0.0.15 echo-reply
+ deny ip any 10.0.0.0 0.255.255.255
+ permit ip any any
+ip access-list extended BR-GUEST-IN
+ permit udp any eq bootpc any eq bootps
+ permit udp any host 10.10.1.36 eq domain
+ permit icmp any 10.10.1.48 0.0.0.15 echo-reply
+ permit icmp any 10.10.2.192 0.0.0.15 echo-reply
+ deny ip any 10.0.0.0 0.255.255.255
+ permit ip any any
 !
 banner motd #================================================================================
                         AUTHORIZED ACCESS ONLY

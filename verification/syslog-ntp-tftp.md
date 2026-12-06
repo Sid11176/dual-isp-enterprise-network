@@ -30,7 +30,7 @@ NOC-SRV is the single management server in the MGMT VLAN. All three flows are st
 | Device | Syslog | NTP |
 |---|---|---|
 | HQ-R1, HQ-R2, HQ-SW1, HQ-SW2 | `logging 10.10.1.55` | `ntp server 10.10.1.55` |
-| BR-R1, BR-SW | Configured, not verifiable until Phase 6 | Configured, not verifiable until Phase 6 |
+| BR-R1, BR-SW | Configured, not re-tested after the Phase 6 tunnel | Configured, not re-tested after the Phase 6 tunnel |
 
 NOC-SRV service settings:
 
@@ -134,7 +134,7 @@ The backups contain the password hashes, so they stay on NOC-SRV. The repository
 
 ## 5. Scope and limitations
 
-- **Branch devices (BR-R1, BR-SW):** they are configured to send syslog to NOC-SRV and to take time from it, but cannot reach `10.10.1.55` until the Phase 6 IPsec VPN, because `10.0.0.0/8` is not routed across the simulated Internet. Their syslog, NTP and TFTP are therefore unverified in this phase.
+- **Branch devices (BR-R1, BR-SW):** they are configured to send syslog to NOC-SRV and to take time from it. In this phase they could not reach `10.10.1.55`, because `10.0.0.0/8` is not routed across the simulated Internet. The Phase 6 IPsec tunnel now provides the path (`verification/ipsec-vpn.md`), but their syslog, NTP and TFTP were not re-tested.
 - **ISP and INET routers** are provider devices and are not managed from NOC-SRV.
 - Syslog, NTP and TFTP run on Server-PT, a simplified implementation.
 
@@ -142,4 +142,4 @@ The backups contain the password hashes, so they stay on NOC-SRV. The repository
 
 - **Configured:** syslog, NTP and TFTP backup from the HQ devices to NOC-SRV, with log timestamps enabled.
 - **Verified:** the router sends informational messages that appear on NOC-SRV with NTP time; a router and a switch are both synchronized at stratum 2; all four HQ configurations were copied to the TFTP server.
-- **Explained:** all three flows are device-initiated toward the MGMT VLAN, so the client ACLs do not affect them; the branch devices stay unverified until the VPN provides a path.
+- **Explained:** all three flows are device-initiated toward the MGMT VLAN, so the client ACLs do not affect them; the branch devices remain unverified; the Phase 6 tunnel provides the path but they were not re-tested.

@@ -6,7 +6,7 @@ service password-encryption
 !
 hostname BR-SW
 !
-enable secret 5 REDACTED-HASH
+enable secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
 !
 !
 !
@@ -14,7 +14,7 @@ ip ssh version 2
 no ip domain-lookup
 ip domain-name noclab.local
 !
-username netadmin secret 5 REDACTED-HASH
+username netadmin secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
 !
 vtp mode transparent
 !

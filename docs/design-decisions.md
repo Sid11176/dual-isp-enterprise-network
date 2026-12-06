@@ -25,6 +25,7 @@
 | D19 | `service timestamps log datetime msec` on HQ devices, with NTP from NOC-SRV (Phase 4) | Phase 5 incident timelines need one clock |
 | D20 | MGMT is the highest-privilege zone: no ACL, SSH source via `access-class 99`, and `permit icmp ... echo-reply` to the MGMT subnet in `USERS-IN` and `GUEST-IN` so MGMT can ping every VLAN | ACLs are stateless; without the reply permit, MGMT could not ping USERS or GUEST. Matching `echo-reply` only keeps those VLANs from starting a ping |
 | D21 | Each HQ router also originates its own NAT address as a /32 (`192.0.2.1/32` on HQ-R1, `192.0.2.2/32` on HQ-R2) | Test 02 showed that with only the shared /24, INET kept routing replies for `192.0.2.2` to HQ-R1 after HSRP moved the gateway to HQ-R2. Longest-prefix match sends each reply to the router that translated it, without route-maps or iBGP |
+| D22 | Branch ACLs `BR-STAFF-IN` and `BR-GUEST-IN` mirror `USERS-IN` and `GUEST-IN`; BR-MGMT has no ACL (Phase 6) | The HQ policy holds across the tunnel: staff get DNS and the intranet web server, guests get DNS only, and the branch segments are not open to each other |
 
 ## Plan review findings (resolved in Phase 0)
 
@@ -39,6 +40,8 @@ Findings from checking the original phase guide against the IP plan. All were ac
 | R5 | A strict "Guest to any 10.x fails" rule would also block DNS and DHCP | Guest ACL permits DHCP and `udp any host 10.10.1.36 eq 53` (destination port 53) only, then denies 10.0.0.0/8, then permits the rest |
 | R6 | INET cannot return traffic to the branch PAT address 198.51.100.10 unless ISP-B advertises 198.51.100.8/30 | ISP-B adds `network 198.51.100.8 mask 255.255.255.252` in Phase 3 |
 | R7 | Packet Tracer 9.0.1.0858 has no route-map, weight, local-pref, update-source, default-originate or iBGP (confirmed by the Phase 0 feature tests) | D3, D4, D5 and D14 replace the planned policy; README notes the limitation |
+| R8 | Phase 6 says to redistribute the branch static route into OSPF | Static routes only: HQ-R2 reaches `10.10.2.0/24` via ISP-B and HQ-R1 via HQ-R2. OSPF still carries HQ prefixes only. HQ-R1's static stays installed during an ISP-B outage (Test 07) |
+| R9 | The Phase 6 gate says a branch PC pings `10.10.1.37` | Branch ACLs were added, so only the temporary PC-BR-MGMT test host (VLAN 199, not in the final topology) pings it; staff reach it over web only. The gate is verified with that host (`verification/ipsec-vpn.md`) |
 
 ## ACL policy (implemented in Phase 4, see `docs/acl-policy.md`)
 
@@ -57,7 +60,7 @@ ACLs are stateless, so SERVERS and MGMT subnets get no inbound deny that would b
 - Packet Tracer lacks BGP route-maps, weight, local-pref, update-source, default-originate and iBGP. Inbound steering uses AS-path length (an extra upstream router), outbound uses HSRP plus a floating static default. A real network would use iBGP between the edge routers and local-pref.
 - NAT with dual-homing: the two PAT instances share no state, so a reply must return through the router that translated it. The per-router /32s (D21) make this hold for the pool addresses, including during an HSRP failover (Test 02). A reply that arrives through the other ISP would still reach a router with no translation.
 - Packet Tracer simulates BGP, HSRP and OSPF without real timers or hardware behaviour, so measured failover times are lab numbers only.
-- If Phase 6 is built: an ISP-B outage takes down the branch.
+- Phase 6 is built: an ISP-B outage takes the branch VPN down (Test 07), and in Packet Tracer the tunnel needed a reload of both peers to recover from an uplink bounce (Test 06).
 - If Phase 7 is built: Packet Tracer APs support one SSID each, so two APs are used.
 
 ## Phase 3 BGP build (revised, replaces the guide's BGP bullets)

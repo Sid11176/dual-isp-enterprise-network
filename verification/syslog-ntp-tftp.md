@@ -30,7 +30,7 @@ NOC-SRV is the single management server in the MGMT VLAN. All three flows are st
 | Device | Syslog | NTP |
 |---|---|---|
 | HQ-R1, HQ-R2, HQ-SW1, HQ-SW2 | `logging 10.10.1.55` | `ntp server 10.10.1.55` |
-| BR-R1, BR-SW | Configured, not re-tested after the Phase 6 tunnel | Configured, not re-tested after the Phase 6 tunnel |
+| BR-R1, BR-SW | `logging 10.10.1.55`; not evidenced (section 5) | `ntp server 10.10.1.55`; not evidenced (section 5) |
 
 NOC-SRV service settings:
 
@@ -134,7 +134,11 @@ The backups contain the password hashes, so they stay on NOC-SRV. The repository
 
 ## 5. Scope and limitations
 
-- **Branch devices (BR-R1, BR-SW):** they are configured to send syslog to NOC-SRV and to take time from it. In this phase they could not reach `10.10.1.55`, because `10.0.0.0/8` is not routed across the simulated Internet. The Phase 6 IPsec tunnel now provides the path (`verification/ipsec-vpn.md`), but their syslog, NTP and TFTP were not re-tested.
+- **Branch devices (BR-R1, BR-SW):** they carry the same syslog and NTP settings as the verified HQ devices, and no branch capture is included. Before Phase 6 they could not reach `10.10.1.55`, because `10.0.0.0/8` is not routed across the simulated Internet; the Phase 6 IPsec tunnel now provides the path (`verification/ipsec-vpn.md`). Two Packet Tracer limits made a capture impractical:
+  - **NTP:** devices sometimes fail to synchronize with the server even with a correct configuration, and synchronize most of the time, so a single `show ntp status` proves little in either direction.
+  - **Syslog:** the Server-PT log view cannot be exported, and each entry shows as `...` until its cell is clicked, so branch messages cannot be collected as evidence efficiently.
+  - BR-SW sources its traffic from `10.10.2.194`, which crypto ACL 110 matches; BR-R1 sources its own traffic from Gi0/1 by default, which the ACL does not match (see `verification/ipsec-vpn.md`, section 5).
+  - TFTP backups were taken only for the HQ devices.
 - **ISP and INET routers** are provider devices and are not managed from NOC-SRV.
 - Syslog, NTP and TFTP run on Server-PT, a simplified implementation.
 
@@ -142,4 +146,4 @@ The backups contain the password hashes, so they stay on NOC-SRV. The repository
 
 - **Configured:** syslog, NTP and TFTP backup from the HQ devices to NOC-SRV, with log timestamps enabled.
 - **Verified:** the router sends informational messages that appear on NOC-SRV with NTP time; a router and a switch are both synchronized at stratum 2; all four HQ configurations were copied to the TFTP server.
-- **Explained:** all three flows are device-initiated toward the MGMT VLAN, so the client ACLs do not affect them; the branch devices remain unverified; the Phase 6 tunnel provides the path but they were not re-tested.
+- **Explained:** all three flows are device-initiated toward the MGMT VLAN, so the client ACLs do not affect them; the branch devices carry the same settings as HQ but are not evidenced, for the reasons in section 5.

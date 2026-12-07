@@ -11,7 +11,7 @@
 
 | Port type | Expected configuration |
 |---|---|
-| Client access ports | Access VLAN, PortFast, BPDU Guard, port security (sticky, maximum 1, violation `shutdown`) |
+| Client access ports | Access VLAN, PortFast, BPDU Guard, port security (sticky, maximum 1, violation `shutdown`; AP ports Fa0/3 and Fa0/4 on BR-SW allow 6) |
 | Unused ports | VLAN 999, administratively shut down (`disabled` in `show interfaces status`) |
 | Po1 members (Fa0/23, Fa0/24) | Trunk, native VLAN 998, `switchport nonegotiate`, LACP `active`; `show etherchannel summary` shows `SU` with members `(P)` |
 | Router uplinks | Gi0/1 to the ISP, Gi0/2 transit between HQ-R1 and HQ-R2 |

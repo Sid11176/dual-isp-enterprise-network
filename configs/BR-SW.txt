@@ -1,3 +1,4 @@
+! Credentials redacted for publication: secrets and the IPsec pre-shared key are shown as <REDACTED>.
 !
 version 15.0
 service timestamps log datetime msec
@@ -6,7 +7,7 @@ service password-encryption
 !
 hostname BR-SW
 !
-enable secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
+enable secret 5 <REDACTED>
 !
 !
 !
@@ -14,7 +15,7 @@ ip ssh version 2
 no ip domain-lookup
 ip domain-name noclab.local
 !
-username netadmin secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
+username netadmin secret 5 <REDACTED>
 !
 vtp mode transparent
 !
@@ -57,14 +58,24 @@ interface FastEthernet0/2
  spanning-tree bpduguard enable
 !
 interface FastEthernet0/3
- switchport access vlan 999
+ switchport access vlan 110
  switchport mode access
- shutdown
+ switchport port-security
+ switchport port-security maximum 6
+ switchport port-security mac-address sticky 
+ switchport port-security mac-address sticky 0060.3E93.B1C9
+ spanning-tree portfast
+ spanning-tree bpduguard enable
 !
 interface FastEthernet0/4
- switchport access vlan 999
+ switchport access vlan 140
  switchport mode access
- shutdown
+ switchport port-security
+ switchport port-security maximum 6
+ switchport port-security mac-address sticky 
+ switchport port-security mac-address sticky 0001.4207.D738
+ spanning-tree portfast
+ spanning-tree bpduguard enable
 !
 interface FastEthernet0/5
  switchport access vlan 999

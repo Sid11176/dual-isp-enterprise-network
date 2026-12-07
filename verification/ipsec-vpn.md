@@ -29,7 +29,7 @@ PC-BR-MGMT is a temporary test host added for Phase 6 (BR-SW Fa0/3, VLAN 199); t
 | Interesting traffic | ACL `110`, mirrored on both peers |
 | NAT exemption | `deny` for the VPN networks at the top of `HQ-IPSEC-NAT` and `BR-IPSEC-NAT` |
 | Branch route to HQ | `10.10.0.0/23` via `198.51.100.9` (ISP-B) |
-| HQ route to branch | HQ-R2: `10.10.2.0/24` via `198.51.100.5`. HQ-R1: static `10.10.2.0/24` via HQ-R2 `10.10.255.66`, not redistributed into OSPF |
+| HQ route to branch | HQ-R2: `10.10.2.0/24` via `198.51.100.5`, plus a floating `Null0` route (AD 250) that discards branch traffic while the ISP-B link is down. HQ-R1: static `10.10.2.0/24` via HQ-R2 `10.10.255.66`. Neither route is redistributed into OSPF |
 
 ## 2. Configuration
 
@@ -152,7 +152,7 @@ TTL 125 on the PC-BR-MGMT replies is three router hops from the server: the repl
 ## 5. Scope and limitations
 
 - **One peer, one path.** HQ-R2 is the only tunnel endpoint and the branch has a single ISP-B link, so the tunnel has no redundancy (Test 07).
-- **Branch device management is not verified through the tunnel.** By default BR-R1 sources its own syslog and NTP traffic from the egress interface (Gi0/1, `198.51.100.10`), which crypto ACL 110 does not match. BR-SW sources from `10.10.2.194`, which it does match. Neither was re-tested after the tunnel came up.
+- **Branch device management is not evidenced through the tunnel** (reasons in `verification/syslog-ntp-tftp.md`, section 5). By default BR-R1 sources its own syslog and NTP traffic from the egress interface (Gi0/1, `198.51.100.10`), which crypto ACL 110 does not match. BR-SW sources from `10.10.2.194`, which it does match. Neither was re-tested after the tunnel came up.
 - **Recovery after an uplink failure needed a reload in Packet Tracer** (Test 06).
 
 ## 6. Conclusion

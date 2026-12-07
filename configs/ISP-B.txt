@@ -1,3 +1,4 @@
+! Credentials redacted for publication: secrets and the IPsec pre-shared key are shown as <REDACTED>.
 !
 version 15.1
 no service timestamps log datetime msec

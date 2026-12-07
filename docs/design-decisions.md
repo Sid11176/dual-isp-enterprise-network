@@ -19,13 +19,15 @@
 | D13 | Branch uses a local DHCP pool and PAT in Phases 1 to 5; IPsec VPN added in Phase 6 | Keeps Tier 1 shippable without crypto |
 | D14 | ISPs advertise INET's prefixes with `network` statements; no default route from the ISPs | Packet Tracer has no `default-originate`; HQ only needs 8.8.8.8/32 and 203.0.113.16/30 |
 | D15 | NOC-SRV (10.10.1.55, VLAN 99) is the syslog, NTP and TFTP backup target; added in Phase 4 | Shows operations tooling; if Packet Tracer cannot do it, fall back to `show logging` buffers |
-| D16 | Port security on active access ports: sticky, maximum 1, violation shutdown (Phase 4) | Pairs with BPDU guard and parked unused ports |
+| D16 | Port security on active access ports: sticky, maximum 1, violation shutdown (Phase 4); the AP ports Fa0/3 and Fa0/4 allow a maximum of 6 because an AP presents every client MAC (Phase 7) | Pairs with BPDU guard and parked unused ports |
 | D17 | The branch VPN peers on HQ-R2 (the ISP-B router) with mirrored crypto ACLs (HQ 10.10.0.0/23, branch 10.10.2.0/24) and a NAT exemption at the top of each NAT ACL (Phase 6) | The branch only has ISP-B; HQ-R2 already faces ISP-B |
 | D18 | Role-based permits sit above `deny 10.0.0.0/8`, then `permit ip any any`; SERVERS and MGMT carry no ACL (Phase 4). USERS get DNS and the intranet web ports only, ADMIN and IT get SERVERS plus ICMP to MGMT, GUEST gets DNS only | Default-deny for internal networks with Internet for all. Client VLANs get services, not ping, so they cannot probe the internal network. The HSRP standby router enforces the same policy |
 | D19 | `service timestamps log datetime msec` on HQ devices, with NTP from NOC-SRV (Phase 4) | Phase 5 incident timelines need one clock |
 | D20 | MGMT is the highest-privilege zone: no ACL, SSH source via `access-class 99`, and `permit icmp ... echo-reply` to the MGMT subnet in `USERS-IN` and `GUEST-IN` so MGMT can ping every VLAN | ACLs are stateless; without the reply permit, MGMT could not ping USERS or GUEST. Matching `echo-reply` only keeps those VLANs from starting a ping |
 | D21 | Each HQ router also originates its own NAT address as a /32 (`192.0.2.1/32` on HQ-R1, `192.0.2.2/32` on HQ-R2) | Test 02 showed that with only the shared /24, INET kept routing replies for `192.0.2.2` to HQ-R1 after HSRP moved the gateway to HQ-R2. Longest-prefix match sends each reply to the router that translated it, without route-maps or iBGP |
 | D22 | Branch ACLs `BR-STAFF-IN` and `BR-GUEST-IN` mirror `USERS-IN` and `GUEST-IN`; BR-MGMT has no ACL (Phase 6) | The HQ policy holds across the tunnel: staff get DNS and the intranet web server, guests get DNS only, and the branch segments are not open to each other |
+| D23 | AP-STAFF on BR-SW Fa0/3 (VLAN 110) and AP-GUEST on Fa0/4 (VLAN 140) as access ports; SSIDs `BR-STAFF-WLAN` and `BR-GUEST-WLAN`, WPA2-PSK (Phase 7) | Mapping the SSID to the VLAN at the port puts wireless clients under the existing branch DHCP pools and ACLs, with no new routing |
+| D24 | HQ-R2 holds `ip route 10.10.2.0 255.255.255.0 Null0 250` beside the AD 1 route via ISP-B (Phase 7 follow-up) | While the ISP-B link is down, HQ-R1 still forwards branch traffic to HQ-R2, whose only other match would be a default back to HQ-R1. The discard route stops that loop (Test 07) |
 
 ## Plan review findings (resolved in Phase 0)
 
@@ -40,8 +42,9 @@ Findings from checking the original phase guide against the IP plan. All were ac
 | R5 | A strict "Guest to any 10.x fails" rule would also block DNS and DHCP | Guest ACL permits DHCP and `udp any host 10.10.1.36 eq 53` (destination port 53) only, then denies 10.0.0.0/8, then permits the rest |
 | R6 | INET cannot return traffic to the branch PAT address 198.51.100.10 unless ISP-B advertises 198.51.100.8/30 | ISP-B adds `network 198.51.100.8 mask 255.255.255.252` in Phase 3 |
 | R7 | Packet Tracer 9.0.1.0858 has no route-map, weight, local-pref, update-source, default-originate or iBGP (confirmed by the Phase 0 feature tests) | D3, D4, D5 and D14 replace the planned policy; README notes the limitation |
-| R8 | Phase 6 says to redistribute the branch static route into OSPF | Static routes only: HQ-R2 reaches `10.10.2.0/24` via ISP-B and HQ-R1 via HQ-R2. OSPF still carries HQ prefixes only. HQ-R1's static stays installed during an ISP-B outage (Test 07) |
+| R8 | Phase 6 says to redistribute the branch static route into OSPF | Static routes only: HQ-R2 reaches `10.10.2.0/24` via ISP-B and HQ-R1 via HQ-R2. OSPF still carries HQ prefixes only. HQ-R1's static stays installed during an ISP-B outage (Test 07), which D24 covers |
 | R9 | The Phase 6 gate says a branch PC pings `10.10.1.37` | Branch ACLs were added, so only the temporary PC-BR-MGMT test host (VLAN 199, not in the final topology) pings it; staff reach it over web only. The gate is verified with that host (`verification/ipsec-vpn.md`) |
+| R10 | Phase 7 says to block RFC 1918 for wireless guests on BR-R1 | `BR-GUEST-IN` already applies to VLAN 140. Phase 7 extended it, and `BR-STAFF-IN`, with `172.16.0.0/12` and `192.168.0.0/16` denies after the existing `10.0.0.0/8` deny, so all of RFC 1918 is blocked. The HQ ACLs still deny `10.0.0.0/8` only (D18) |
 
 ## ACL policy (implemented in Phase 4, see `docs/acl-policy.md`)
 
@@ -61,7 +64,7 @@ ACLs are stateless, so SERVERS and MGMT subnets get no inbound deny that would b
 - NAT with dual-homing: the two PAT instances share no state, so a reply must return through the router that translated it. The per-router /32s (D21) make this hold for the pool addresses, including during an HSRP failover (Test 02). A reply that arrives through the other ISP would still reach a router with no translation.
 - Packet Tracer simulates BGP, HSRP and OSPF without real timers or hardware behaviour, so measured failover times are lab numbers only.
 - Phase 6 is built: an ISP-B outage takes the branch VPN down (Test 07), and in Packet Tracer the tunnel needed a reload of both peers to recover from an uplink bounce (Test 06).
-- If Phase 7 is built: Packet Tracer APs support one SSID each, so two APs are used.
+- Phase 7 is built: Packet Tracer APs support one SSID each, so two APs are used, one per VLAN. A single AP or controller with VLAN-mapped SSIDs over a trunk would replace them in production.
 
 ## Phase 3 BGP build (revised, replaces the guide's BGP bullets)
 

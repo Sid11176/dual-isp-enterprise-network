@@ -1,6 +1,6 @@
 # Incident Reports
 
-Seven incidents, each injected on the lab, diagnosed from captured output, resolved, and written up in one format.
+Eight incidents, each injected on the lab, diagnosed from captured output, resolved, and written up in one format.
 
 | ID | Phase | Severity | Fault and root cause | Domain |
 |---|---|---|---|---|
@@ -11,6 +11,7 @@ Seven incidents, each injected on the lab, diagnosed from captured output, resol
 | [INC-005](INC-005.md) | 3 | Sev 2 | `ip helper-address` missing on the HSRP Active VLAN 10 gateway; no DHCP leases | DHCP |
 | [INC-006](INC-006.md) | 4 | Sev 3 | VTY `access-class` rebound to a branch-only ACL; SSH lockout | Management plane |
 | [INC-007](INC-007.md) | 4 | Sev 3 | Switch connected to a PortFast port; BPDU Guard err-disabled it | Layer 2 security |
+| [INC-008](INC-008.md) | 6 | Sev 2 | BR-R1 crypto ACL 110 narrowed to `10.10.2.0/24` to `10.10.1.32/28`, not a mirror of HQ-R2; no ISAKMP or IPsec SA formed | IPsec VPN |
 
 Severity scale (lab-defined): **Sev 1** = site or Internet outage; **Sev 2** = major service loss for a VLAN or function; **Sev 3** = minor, or redundancy reduced with service intact.
 
@@ -23,3 +24,4 @@ Every report has ten sections: Summary, Severity, Impact, Timeline, Detection, D
 - BGP session failures (INC-003): [`runbooks/bgp-session-down.md`](../runbooks/bgp-session-down.md)
 - Err-disabled and flapping ports (INC-007): [`runbooks/interface-flapping.md`](../runbooks/interface-flapping.md)
 - OSPF adjacency problems: [`runbooks/ospf-neighbor-down.md`](../runbooks/ospf-neighbor-down.md)
+- IPsec tunnel failures (INC-008): [`runbooks/ipsec-tunnel-down.md`](../runbooks/ipsec-tunnel-down.md)

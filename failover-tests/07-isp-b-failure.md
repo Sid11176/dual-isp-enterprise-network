@@ -90,11 +90,22 @@ BGP to ISP-B went down at 16:05:33 and came back up at 16:09:34, one second afte
 ## Findings
 - **HQ-R2 is the only VPN termination point, and the branch has one ISP-B path.** When HQ-R2's ISP-B link fails, the branch loses every HQ private address while its own Internet access continues, because BR-R1 reaches ISP-B over its own link. No backup tunnel or path exists.
 - **HQ Internet does not depend on ISP-B.** Probe A kept its path through HQ-R1 and ISP-A (TTL 253 before, during and after).
-- **HQ-R1's route to the branch stays installed during the outage.** The static `10.10.2.0/24` via HQ-R2 remained in HQ-R1's table while the tunnel was down; it is not tracked and not withdrawn.
+- **HQ-R1's route to the branch stays installed during the outage.** The static `10.10.2.0/24` via HQ-R2 remained in HQ-R1's table while the tunnel was down; it is not tracked and not withdrawn. HQ-R1 therefore keeps handing branch-bound traffic to HQ-R2 (see the follow-up).
+
+## Follow-up: loop prevention on HQ-R2
+With the ISP-B link down, HQ-R2's static route to `10.10.2.0/24` via `198.51.100.5` is withdrawn, and its remaining match for branch traffic would be the floating default via HQ-R1. HQ-R1's static route sends the same traffic back to HQ-R2, so the two routers would pass it between them until the TTL expires. HQ-R2 now holds a discard route beside the working one:
+
+```text
+ip route 10.10.2.0 255.255.255.0 198.51.100.5
+ip route 10.10.2.0 255.255.255.0 Null0 250
+```
+
+The `/24` Null0 route at AD 250 is installed only when the AD 1 route is gone, and it wins over the default by prefix length, so branch-bound traffic is dropped at HQ-R2. Both routes are in `configs/HQ-R2.txt`.
 
 ## Limitations
 - Single run, 4-ping bursts per stage; the VPN recovery time was not measured, and the capture does not record whether the peers were reloaded.
 - `show ip bgp summary` captured during the fault still listed the neighbor, which conflicts with the `ADJCHANGE` message; the session state above is taken from the syslog.
 - The failure is a shutdown of the HQ-R2 interface; an ISP-side failure was not tested.
+- The Null0 route was added after this test and the fault was not re-run with it in place.
 
 *Lab figures only (Cisco Packet Tracer 9.0.1.0858).*

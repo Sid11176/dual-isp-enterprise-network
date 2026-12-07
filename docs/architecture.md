@@ -21,13 +21,13 @@ Addressing is in [`ip-plan.md`](ip-plan.md), links and interfaces in [`topology.
 |---|---|---|
 | Core | 0 to 5 | Committed. A complete, shippable repo at the end of Phase 5 |
 | Upgrade | 6 (IPsec branch VPN) | Committed |
-| Stretch | 7 (branch wireless) | Optional, only if time remains |
+| Stretch | 7 (branch wireless) | Committed |
 | Finish | 8 (README, resume) | Committed |
 
 ## Success criteria
 
 - Every phase has exported configs and a `verification/` file. The latest `.pkt` is kept in `pkt/`; earlier stages are recorded in `configs/`, `verification/` and the commit history.
-- Five core failover tests (01 to 05) ship with Tier 1; tests 06 and 07 are added after Phase 6. Each records baseline, fault, lost replies and recovery.
+- Seven failover tests: 01 to 05 with Tier 1, 06 and 07 with the Phase 6 VPN. Each records baseline, fault, lost replies and recovery.
 - Six to eight incident reports follow one format and cite real captured output.
 - The README opens with the diagram and a results table, and lists known limitations honestly.
 
@@ -42,13 +42,13 @@ A phase is finished only when its gate passes and its evidence is committed.
 | 2 | HSRP, OSPF | R1 Active and R2 Standby on every VLAN; failover to the VIP survives; OSPF FULL; cross-VLAN ping works |
 | 3 | eBGP, NAT, DHCP, DNS | All BGP sessions Established; INET prefers ISP-A for 192.0.2.0/24; DHCP, DNS and web work; NAT translations present; branch client online |
 | 4 | SSH, ACLs, port security, syslog/NTP/TFTP | ACL test matrix passes; SSH v2 only; syslog, NTP and TFTP work |
-| 5 | Failover tests, incidents, runbooks | Five core failover tests recorded with measured loss; incident reports and runbooks written |
+| 5 | Failover tests, incidents, runbooks | Failover tests recorded with measured loss; incident reports and runbooks written |
 | 6 | IPsec branch VPN | `QM_IDLE`; encaps and decaps counters rise; branch PC reaches HQ servers |
-| 7 | Branch wireless (optional) | APs visible; laptops associate, get DHCP and ping a wired PC |
+| 7 | Branch wireless | Both SSIDs visible; laptops associate over WPA2-PSK, get DHCP from the VLAN of their SSID and ping a wired PC |
 | 8 | Polish | README finished; resume and LinkedIn updated |
 
 Full checklists and expected outputs live in the project roadmap; this table is the summary the repo carries.
 
 ## Out of scope
 
-iBGP, route-maps, BGP communities and local preference (not supported in Packet Tracer 9), real timers and hardware behavior, and a wireless controller. These are listed as known limitations in the README.
+iBGP, route-maps, BGP communities and local preference (not supported in Packet Tracer 9), real timers and hardware behavior, and a wireless controller (the access points are standalone). These are listed as known limitations in the README.

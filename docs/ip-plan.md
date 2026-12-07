@@ -41,6 +41,17 @@ Single router, so no HSRP. The gateway is BR-R1.
 | 199 | BR-MGMT | 10.10.2.192 | /28 | .193 |
 | 998 / 999 | native / parking | none | | |
 
+## Branch wireless
+
+Each access point is an access port, so an SSID maps to one VLAN. Clients take addresses from the BR-R1 local pool of that VLAN, and BR-STAFF-IN or BR-GUEST-IN applies to them as it does to wired hosts.
+
+| SSID | Access point | BR-SW port | VLAN | Subnet | Gateway | Security |
+|---|---|---|---|---|---|---|
+| `BR-STAFF-WLAN` | AP-STAFF | Fa0/3 | 110 | 10.10.2.0/25 | .1 | WPA2-PSK |
+| `BR-GUEST-WLAN` | AP-GUEST | Fa0/4 | 140 | 10.10.2.128/26 | .129 | WPA2-PSK |
+
+One test laptop is associated with each SSID. Passphrases are not published.
+
 ## Infrastructure
 
 | Item | Address |
@@ -121,7 +132,7 @@ No ISP sends a default route (Packet Tracer has no `default-originate`).
 | HQ-SW2 | Fa0/3 / Fa0/4 | PC-GUEST / PC-MGMT | access 40 / 99 |
 | BR-SW | Gi0/1 | BR-R1 Gi0/0 | trunk |
 | BR-SW | Fa0/1 / Fa0/2 | PC-BR-STAFF / PC-BR-GUEST | access 110 / 140 |
-| BR-SW | Fa0/3 / Fa0/4 | AP-STAFF / AP-GUEST (Phase 7) | access 110 / 140 |
+| BR-SW | Fa0/3 / Fa0/4 | AP-STAFF / AP-GUEST | access 110 / 140 |
 
 ## Checks done on this plan
 

@@ -1,3 +1,4 @@
+! Credentials redacted for publication: secrets and the IPsec pre-shared key are shown as <REDACTED>.
 !
 version 15.1
 service timestamps log datetime msec
@@ -8,7 +9,7 @@ hostname BR-R1
 !
 !
 !
-enable secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
+enable secret 5 <REDACTED>
 !
 !
 ip dhcp excluded-address 10.10.2.1 10.10.2.10
@@ -32,7 +33,7 @@ no ipv6 cef
 !
 !
 !
-username netadmin privilege 15 secret 5 $1$mERr$tqh7v2oBb1JqkJPflgmWS1
+username netadmin privilege 15 secret 5 <REDACTED>
 !
 !
 license udi pid CISCO2911/K9 sn FTX1524TB4T-
@@ -45,7 +46,7 @@ crypto isakmp policy 10
  authentication pre-share
  group 2
 !
-crypto isakmp key NETADMIN address 198.51.100.6
+crypto isakmp key <REDACTED-PSK> address 198.51.100.6
 !
 !
 !
@@ -135,6 +136,8 @@ ip access-list extended BR-STAFF-IN
  permit tcp any host 10.10.1.37 eq 443
  permit icmp any 10.10.1.48 0.0.0.15 echo-reply
  permit icmp any 10.10.2.192 0.0.0.15 echo-reply
+ deny ip any 172.16.0.0 0.15.255.255
+ deny ip any 192.168.0.0 0.0.255.255
  deny ip any 10.0.0.0 0.255.255.255
  permit ip any any
 ip access-list extended BR-GUEST-IN
@@ -143,6 +146,8 @@ ip access-list extended BR-GUEST-IN
  permit icmp any 10.10.1.48 0.0.0.15 echo-reply
  permit icmp any 10.10.2.192 0.0.0.15 echo-reply
  deny ip any 10.0.0.0 0.255.255.255
+ deny ip any 172.16.0.0 0.15.255.255
+ deny ip any 192.168.0.0 0.0.255.255
  permit ip any any
 !
 banner motd #================================================================================
